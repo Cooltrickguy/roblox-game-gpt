@@ -17,7 +17,7 @@ end
 
 require(Server.Services.DataService).start()                 -- T2
 require(Server.World.TownBuilder).build(Config)              -- T8
--- require(Server.Services.ClaimService).start()             -- T9
+require(Server.Services.ClaimService).start()                -- T9
 -- require(Server.Services.EconomyService).start()           -- T10
 -- require(Server.Services.MiningService).start()            -- T10
 -- require(Server.Dev.DevService).start()                    -- T11
