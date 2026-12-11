@@ -18,6 +18,17 @@ Theme.Cells = {
 	[6] = { color = Color3.fromRGB(235, 70, 45), material = Enum.Material.SmoothPlastic }, -- Emberstone
 }
 
+-- The town and the fixed parts of each claim (grey-box).
+Theme.World = {
+	ground = { color = Color3.fromRGB(200, 204, 210), material = Enum.Material.SmoothPlastic },
+	rock = { color = Color3.fromRGB(90, 90, 96), material = Enum.Material.SmoothPlastic },
+	ancientIce = { color = Color3.fromRGB(25, 35, 70), material = Enum.Material.SmoothPlastic },
+	frozenFace = { color = Color3.fromRGB(180, 205, 225), material = Enum.Material.SmoothPlastic },
+	hearth = { color = Color3.fromRGB(150, 70, 40), material = Enum.Material.SmoothPlastic },
+	hearthLight = Color3.fromRGB(255, 170, 80),
+	spawn = { color = Color3.fromRGB(170, 175, 185), material = Enum.Material.SmoothPlastic },
+}
+
 -- Sound ids such as "rbxassetid://123". An empty string means "no sound yet".
 Theme.Sounds = {
 	swing = "",

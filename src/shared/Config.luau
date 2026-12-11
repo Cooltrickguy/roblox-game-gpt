@@ -10,8 +10,10 @@ local Config = {}
 -- z into the glacier (0..depth-1). Flat index = x + y*width + z*width*height + 1.
 Config.Grid = { width = 24, height = 20, depth = 80, blockSize = 6 }
 
--- Six claims ring the crater town.
-Config.World = { claimCount = 6, ringApothem = 140, groundRadius = 200 }
+-- Six claims ring the crater town. shellThickness is how thick the rock walls
+-- on each side of a claim are: thick enough to seal the gaps between
+-- neighbouring claims, and no more than 25 or they'd cut into the next claim.
+Config.World = { claimCount = 6, ringApothem = 140, groundRadius = 200, shellThickness = 20 }
 
 -- The camp's warm zone reaches a few blocks into the face and out from it.
 Config.Camp = { warmDepthBlocks = 3, warmOutsideBlocks = 5 }

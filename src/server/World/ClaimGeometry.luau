@@ -1,0 +1,39 @@
+--!strict
+-- Where each claim sits in the world, and conversion between grid cells and
+-- world positions.
+--
+-- The six claims ring the town. Each claim's "origin" is the centre of the
+-- bottom edge of its outer face, with LookVector pointing into the wall. In the
+-- origin's local space, +X is the claim's width, +Y is up and -Z is into the wall.
+
+local ClaimGeometry = {}
+
+function ClaimGeometry.slotOrigin(slot: number, config: any): CFrame
+	local angle = (slot - 1) * 2 * math.pi / config.World.claimCount
+	local dir = Vector3.new(math.sin(angle), 0, math.cos(angle))
+	local pos = dir * config.World.ringApothem
+	return CFrame.lookAt(pos, pos + dir)
+end
+
+-- The centre of cell (x, y, z).
+function ClaimGeometry.cellCFrame(origin: CFrame, x: number, y: number, z: number, config: any): CFrame
+	local g = config.Grid
+	local b = g.blockSize
+	return origin * CFrame.new((x - g.width / 2 + 0.5) * b, (y + 0.5) * b, -(z + 0.5) * b)
+end
+
+-- Which cell a world position falls in. May be out of bounds: check with Grid.inBounds.
+function ClaimGeometry.worldToCell(origin: CFrame, position: Vector3, config: any): (number, number, number)
+	local g = config.Grid
+	local b = g.blockSize
+	local rel = origin:PointToObjectSpace(position)
+	return math.floor(rel.X / b + g.width / 2), math.floor(rel.Y / b), math.floor(-rel.Z / b)
+end
+
+-- Where a player appears at their camp: 4 blocks out from the face, facing the wall.
+function ClaimGeometry.campSpawnCFrame(origin: CFrame, config: any): CFrame
+	local pos = origin:PointToWorldSpace(Vector3.new(0, 3, 4 * config.Grid.blockSize))
+	return CFrame.lookAt(pos, pos + origin.LookVector)
+end
+
+return ClaimGeometry
