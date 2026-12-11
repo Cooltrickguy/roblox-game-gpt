@@ -30,9 +30,12 @@ function ClaimGeometry.worldToCell(origin: CFrame, position: Vector3, config: an
 	return math.floor(rel.X / b + g.width / 2), math.floor(rel.Y / b), math.floor(-rel.Z / b)
 end
 
--- Where a player appears at their camp: 4 blocks out from the face, facing the wall.
+-- Where a player appears at their camp: 2 blocks out from the face, facing the
+-- wall, close enough that the nearest face blocks are within mining reach.
+local CAMP_SPAWN_BLOCKS_OUT = 2
+
 function ClaimGeometry.campSpawnCFrame(origin: CFrame, config: any): CFrame
-	local pos = origin:PointToWorldSpace(Vector3.new(0, 3, 4 * config.Grid.blockSize))
+	local pos = origin:PointToWorldSpace(Vector3.new(0, 3, CAMP_SPAWN_BLOCKS_OUT * config.Grid.blockSize))
 	return CFrame.lookAt(pos, pos + origin.LookVector)
 end
 

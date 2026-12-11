@@ -4,8 +4,8 @@
 
 local Client = script.Parent -- controllers are required from here as they switch on
 
--- require(Client.Controllers.MiningController).start()      -- T10
--- require(Client.Controllers.EffectsController).start()     -- T10
+require(Client.Controllers.MiningController).start()         -- T10
+require(Client.Controllers.EffectsController).start()        -- T10
 -- require(Client.Controllers.HudController).start()         -- T11
 -- require(Client.Controllers.DevPanel).start()              -- T11 (Studio only)
 

@@ -234,8 +234,16 @@ local function countKeys(set: { [number]: any }): number
 end
 
 local function registerChecks()
+	-- Ready once the player has a claim and is standing at their camp.
 	SelfCheck.setReadyCondition(function(player)
-		return claimsByPlayer[player] ~= nil
+		local claim = claimsByPlayer[player]
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if claim == nil or root == nil or not root:IsA("BasePart") then
+			return false
+		end
+		local camp = ClaimGeometry.campSpawnCFrame(claim.origin, Config)
+		return (root.Position - camp.Position).Magnitude < 8
 	end)
 
 	local function claimOf(player: Player): Claim
