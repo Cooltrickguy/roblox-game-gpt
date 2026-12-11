@@ -1,6 +1,6 @@
 # Hearthfront — Design (first version)
 
-*Working title. Date: 2026-12-11. Status: draft, waiting for owner approval.*
+*Working title. Date: 2026-12-11. Status: complete draft, waiting for owner approval.*
 
 ---
 
@@ -504,7 +504,9 @@ src/
 ### 10.5 Testing
 
 - Pure-logic modules (grid maths, world generation, costs, warmth maths)
-  get automated tests that run outside Studio.
+  get automated tests that run outside Studio. *Designer's call:* Claude runs
+  these while reviewing, in the cloud workspace, so the owner doesn't need to
+  install test tools.
 - Gameplay is checked by the owner in Studio playtests, using a short
   checklist written for each build step.
 - Phone check: Studio's device emulator, plus at least one real phone before
@@ -514,9 +516,47 @@ src/
 
 ## 11. The owner's setup and involvement
 
-*To be filled in from the owner's answers before planning:* their Roblox
-experience, how hands-on they want to be with the code, and which computer
-they'll run Roblox Studio on.
+### What the owner said
+
+- **Experience:** mostly none. They've made code with the help of AI but are
+  new to Roblox Studio and Luau.
+- **How hands-on:** they want to write most of the code themselves, with
+  Claude guiding and reviewing (AI help while writing is fine).
+- **Computer:** Windows PC.
+
+### What that means for the plan
+
+- **The plan is a series of small lessons, not a task list.** Each lesson:
+  1. Explains one idea in plain words (for example, "what a RemoteEvent is",
+     "why the server decides what you mined").
+  2. Says exactly what to build and where it goes.
+  3. Gives a "you're done when…" check the owner can do in a Studio playtest.
+  4. Ends with the owner pushing their work to GitHub for Claude to review.
+- **The first lessons cover Studio basics** (Explorer, Properties, playtesting,
+  the Output window) before any game code.
+- **Reviews** check for bugs, server-authority holes, and phone problems.
+  Claude explains each issue rather than silently rewriting it.
+- **Exceptions where Claude writes the code** (*designer's call*; the owner
+  can overrule):
+  - The **project setup**: Rojo project file, folders and an empty `Config`.
+    It's plumbing, not game design, and getting it wrong blocks everything.
+  - The **saving layer** built on ProfileStore. A mistake here can wipe or
+    duplicate real players' progress once the game is public, which is the
+    costliest kind of bug to learn on. Claude writes it with heavy comments
+    and walks through it.
+- **The owner can switch any lesson to "Claude writes it, then explains"** if
+  they get stuck or want to move faster.
+
+### Setup on Windows (*designer's call*; exact steps go in the plan)
+
+- **Roblox Studio.**
+- **Visual Studio Code**, with two extensions:
+  - **Rojo**, which installs and runs Rojo.
+  - **Luau Language Server**, for autocomplete and error hints.
+- The **Rojo plugin** inside Studio, to receive the synced files.
+- **GitHub Desktop**: the friendliest way for a beginner to save work to the
+  repo and send it for review.
+- **Working branch:** `claude/gallant-babbage-q7tcex` for now.
 
 ---
 
