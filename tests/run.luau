@@ -11,6 +11,7 @@ local specs: { { any } } = {
 	{ "config", require("./config.spec") },
 	{ "minedcodec", require("./minedcodec.spec") },
 	{ "grid", require("./grid.spec") },
+	{ "worldgen", require("./worldgen.spec") },
 }
 
 local failed = 0

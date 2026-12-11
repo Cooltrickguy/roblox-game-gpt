@@ -38,7 +38,8 @@ Config.Ores = {
 
 -- Depth bands, front to back. oreThreshold: higher = rarer;
 -- an ore missing from a band never appears in that band.
--- The thresholds are calibrated against the world generator's distribution test.
+-- Thresholds were calibrated over 21 seeds so each band lands near the middle of
+-- its designed ore range (see tests/worldgen.spec.luau).
 Config.Bands = {
 	{
 		name = "Snowpack",
@@ -47,7 +48,7 @@ Config.Bands = {
 		cell = 1,
 		hardness = 3,
 		drain = 1.0,
-		oreThreshold = { Frostcopper = 0.35, Glimmerite = 0.5, Emberstone = 0.6 },
+		oreThreshold = { Frostcopper = 0.379, Glimmerite = 0.547, Emberstone = 0.651 },
 	},
 	{
 		name = "Blue Ice",
@@ -56,7 +57,7 @@ Config.Bands = {
 		cell = 2,
 		hardness = 6,
 		drain = 1.6,
-		oreThreshold = { Glimmerite = 0.35, Emberstone = 0.45 },
+		oreThreshold = { Glimmerite = 0.369, Emberstone = 0.499 },
 	},
 	{
 		name = "Deep Ice",
@@ -65,7 +66,7 @@ Config.Bands = {
 		cell = 3,
 		hardness = 10,
 		drain = 2.5,
-		oreThreshold = { Glimmerite = 0.35, Emberstone = 0.35 },
+		oreThreshold = { Glimmerite = 0.356, Emberstone = 0.368 },
 	},
 }
 
