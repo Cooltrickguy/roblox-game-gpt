@@ -1,0 +1,581 @@
+# Hearthfront — Design (first version)
+
+*Working title. Date: 2026-12-11. Status: draft, waiting for owner approval.*
+
+---
+
+## 1. Intent
+
+Hearthfront is an original Roblox mining game. Two Steam games (Mining Mechs
+and Far Mining) were used only as high-level inspiration for the feeling of
+**explore → collect → return → upgrade → automate → grow**. Nothing is copied
+from them (see Anti-goals).
+
+**The fantasy:** you arrive at a frozen crater with a small iron stove.
+Everything valuable is locked in a towering glacier wall. You tunnel into the
+ice for ore, and every heater you build pushes warmth deeper, until your cold
+little claim becomes a glowing, busy operation that everyone in the server can
+see from town.
+
+**The hook:** warmth is both your clock and your claim.
+
+- Outside a warm zone your **Warmth** drains. That is what forces the
+  "push deeper or head home?" decision.
+- **Heaters** create warm zones. Inside them you are safe, the ice thaws
+  (and mines faster), and **machines only run in warmth**. So automation is
+  how you take ground, not just idle income.
+- Progress is visible from across the map: your warm tunnels glow amber
+  through the face of the glacier.
+
+### Why the owner is making it
+
+The owner chose all three of:
+
+1. **Publish it and grow a player base.**
+2. **Earn Robux eventually.**
+3. **Learn Roblox Studio and Luau** by building it.
+
+What that means for this design:
+
+- Mobile first (most Roblox players are on phones): tap to mine, big touch
+  targets, light on low-end devices.
+- The first five minutes must hook. Targets: first ore within 10 s, first sale
+  within 2 min, first upgrade by minute 3, first heater by minute 10.
+- Fun first, money later. The first version sells nothing, but nothing in it
+  should need rewriting when paid items are added.
+- The code is a teaching tool: small, commented files, one job each, and every
+  tweakable number in one settings file.
+
+### What success looks like for this version
+
+- Published on Roblox, playable on phone and PC.
+- A brand-new player finishes the tutorial in about 10 minutes without
+  outside help and understands the whole loop.
+- Average player reaches the back of their claim (the Ancient Ice) in roughly
+  **2–3 hours** of play (*builder's starting target; tune in playtests*).
+- The owner can open any file and explain roughly what it does, and can
+  change prices, speeds and colours without touching game logic.
+
+---
+
+## 2. Goals, non-goals, anti-goals
+
+### Goals (this version)
+
+- Personal mining in a destructible block wall, with three ores.
+- Warmth bar with a gentle fail (black out, keep half your pack).
+- Sell at the shared Hearth in town.
+- Upgrades on three tracks (Pick, Pack, Coat), each with one **branching
+  choice**.
+- Heaters (warm zones + visible thaw) and Augers (automation that only runs
+  in warmth).
+- One landmark per claim: the frozen **Supply Cabin**, which unlocks Augers
+  and the upper upgrade levels.
+- Six players per server, each with their own saved **claim** (a section of
+  the glacier wall) around a shared town.
+- Tutorial built from the starter quests, with a guide trail.
+- Three global leaderboards and a **Warm Welcome** button on every claim.
+- Roblox badges for key milestones.
+- Saving that cannot lose or duplicate progress.
+
+### Non-goals (later updates, not this version)
+
+- Anything sold for Robux (game passes, developer products, cosmetics).
+- Mining in someone else's claim (co-op help).
+- Long Winter (rebirth), cold snaps, frozen creatures, sled lines,
+  heater fuel upkeep, offline earnings, trading, daily rewards, codes,
+  group rewards.
+- More than one landmark, more than three ores, story beyond the cabin.
+- More camp buildings with their own upgrade tracks.
+- Console/gamepad tuning (must not be blocked, but not polished).
+
+### Anti-goals (would make this a failure even if it works)
+
+- **Copying the references:** no mechs or vehicles, no surface shop with a
+  sales receipt, no pipelines through tunnels, no ships/asteroids/orbital
+  drills, no node-map upgrade screen, no "distress signal" story. Original
+  names, art, UI and world only.
+- **Pay-to-win** (later monetization must be cosmetic or convenience).
+- **Walls of tutorial text.** One short hint at a time.
+- **Harsh loss.** Never lose upgrades, machines or coins; blacking out only
+  costs half of what you are carrying.
+- **Lag on phones.**
+- **Empty grind:** a stretch of digging with nothing new to see or decide.
+
+---
+
+## 3. Constraints
+
+- **Platform:** Roblox Studio, Luau. Code lives in this Git repo and is synced
+  into Studio with **Rojo**. The owner is starting from a blank project.
+- **Server authority:** the server decides what gets mined, what anyone
+  earns, and where things are placed. The client only asks and displays.
+  (Required because the game will later sell things.)
+- **Server size:** 6 players (one claim each).
+- **Performance:** must run on low-end phones. Only exposed blocks exist as
+  parts; `StreamingEnabled` on.
+- **Saving:** Roblox DataStores through **ProfileStore** (widely used free
+  library with session locking, so progress isn't lost or duplicated when
+  players hop servers).
+- **Learning:** small modules with comments explaining *why*; one `Config`
+  module holds every tunable number, colour and badge ID.
+- **Originality:** see Anti-goals.
+
+---
+
+## 4. Approaches considered
+
+Decisions made with the owner, the options weighed, and why.
+
+### 4.1 Concept — **chosen: Hearthfront**
+
+| Option | Trade-off |
+|---|---|
+| **Hearthfront** (frozen wall, warmth as clock and territory) ✅ | One mechanic carries return decision, automation purpose, and visible growth. Cheapest to make look good (blocks, light, fog). |
+| Burrow Crew (creatures as automation) | Strong Roblox appeal, but art-heavy (animated creatures) and lands in the crowded pet-sim space. Its best idea (creatures frozen in ice becoming helpers) is parked for a later update. |
+| The Long Bore (moving drill-train base) | Most novel, but players on moving vehicles is fiddly in Roblox physics. |
+
+### 4.2 How players share a server — **chosen: side-by-side claims**
+
+| Option | Trade-off |
+|---|---|
+| **Side-by-side claims around a shared town** ✅ | Proven tycoon/plot pattern, simplest to save, players see each other's progress (social pull, and makes visible cosmetics worth buying later). |
+| Private glacier per player, friends join | Personal, but one server per world is harder to build and players rarely meet strangers. |
+| One shared glacier per server | Most social, but the thaw resets when the server closes, which breaks "my camp grows." |
+
+### 4.3 Which way you dig — **chosen: into a glacier wall**
+
+| Option | Trade-off |
+|---|---|
+| **Into a wall ringing the town** ✅ | Your warm tunnels glow through the ice face, so the wall is a public scoreboard. Mostly level tunnels: easy on phones. |
+| Down into the ground | Familiar, but progress is hidden underground and climbing back up needs ladders/lifts. |
+
+### 4.4 How the ice wall is built — **chosen: block grid, only visible blocks exist**
+
+| Option | Trade-off |
+|---|---|
+| **3D grid as data; only blocks touching air are real parts** ✅ | Precise "tunnel anywhere" mining, per-block thaw and ore, tiny saves, huge walls stay light. Most code, but a well-known pattern and a strong lesson in separating data from visuals. |
+| Roblox smooth terrain | Natural caves, cheap rendering; but blobby mining, ore must be separate objects, awkward to save, fits low-poly style less. |
+| Handmade caves with respawning ore rocks | Least code; but no free digging and heaters only in set spots, which guts the hook. |
+
+---
+
+## 5. The world
+
+### 5.1 Layout
+
+```
+                 glacier wall (6 claims in a ring)
+          ┌──────┬──────┬──────┬──────┬──────┬──────┐
+          │ C1   │ C2   │ C3   │ C4   │ C5   │ C6   │   ← each claim is a
+          └──┬───┴──┬───┴──┬───┴──┬───┴──┬───┴──┬───┘     slice of the wall,
+             │camp  │camp  │camp  │camp  │camp  │camp     facing the centre
+             ╲      ╲      │      │      ╱      ╱
+               ╲      ╲    │      │    ╱      ╱
+                    ┌──────────────────┐
+                    │   TOWN (crater)  │
+                    │  Great Hearth    │
+                    │  Leaderboards ×3 │
+                    │  Spawn           │
+                    └──────────────────┘
+```
+
+(Drawn flat; in the game the six claims form a ring around the crater.)
+
+- **Town (shared, always warm):** the **Great Hearth** (sell ore), three
+  leaderboards, spawn point.
+- **Claim camp (one per claim, warm):** a small ledge in front of each wall
+  section with the owner's **Stove** (a permanent warm zone reaching a few
+  blocks into the wall), the **Workbench** (upgrades and building), the owner's
+  name sign, and the **Warm Welcome** button.
+- **Claim wall:** the owner's block grid. Claims are separated by unbreakable
+  rock so tunnels can't cross into a neighbour's claim.
+
+### 5.2 The claim grid
+
+- Axes: **x** = width, **y** = height, **z** = depth into the wall
+  (z = 0 is the outer face). "Depth" in the UI and leaderboards = z.
+- Starting size (*Config; builder may tune*): 24 wide × 20 tall × 80 deep.
+- Block size is a Config value (*suggested start: 6 studs*). Hard rules: a
+  player must be able to walk through a tunnel 1 block wide × 2 tall and get up
+  a 1-block step by jumping.
+- Edges of the grid (sides, floor, top) are unbreakable.
+
+### 5.3 Depth bands
+
+Starting values; all in Config.
+
+| Band | Depth (z) | Ice | Ore mix | Warmth drain |
+|---|---|---|---|---|
+| Snowpack | 0–24 | soft | Frostcopper common, Glimmerite rare, Emberstone very rare | ×1.0 |
+| Blue Ice | 25–49 | hard | Glimmerite common, Emberstone uncommon | ×1.6 |
+| Deep Ice | 50–79 | very hard | Emberstone common, Glimmerite common | ×2.5 |
+| Ancient Ice | 80 | unbreakable in this version | — | — |
+
+- **Ancient Ice** is a teaser: through it, a huge dark silhouette (something
+  with eyes) is visible. Future updates break through.
+- Bands look different (snowy white → deep blue → dark navy) so moving between
+  them is felt.
+
+### 5.4 Ore and generation
+
+| Ore | Sells for (start) | Notes |
+|---|---|---|
+| Frostcopper | 5 | Common early ore |
+| Glimmerite | 20 | Sparkly, uncommon early |
+| Emberstone | 60 | Best price **and** needed to build heaters and augers: sell it or push deeper? |
+
+- Each claim gets a **seed** the first time its owner plays; it's saved. A
+  block's type is a pure function of (seed, x, y, z), so the layout never has to
+  be saved, only which blocks are gone.
+- Ore comes in small clusters (veins), not lone blocks.
+- **Tutorial guarantee:** at least 6 Frostcopper within the first 3 blocks of
+  the face, reachable from the camp.
+- Ore blocks are a little harder than the ice around them.
+
+### 5.5 The Supply Cabin (landmark)
+
+- A small handmade cabin model sitting inside every claim at the same spot,
+  around depth 20–22 (end of Snowpack). Its cells are unbreakable.
+- It starts **frozen**: wrapped in a shell of ice, visible as a dark shape
+  through the blocks as you approach.
+- **Thawing it:** have a warm zone (any of your heaters) reach the cabin.
+  The ice shell melts away; then interact to **search** it.
+- **Reward:** unlocks Augers, upgrade levels 4–5 on all tracks, a coin
+  bonus, and the "Thawed the Cabin" badge.
+
+---
+
+## 6. Playing the game
+
+### 6.1 Controls
+
+| | PC | Phone/tablet |
+|---|---|---|
+| Move/camera | Roblox default | Roblox default thumbstick |
+| Mine | Click and hold on a block | Tap and hold on a block |
+| Interact (sell, workbench, hopper, cabin, welcome) | Roblox ProximityPrompts (E) | ProximityPrompts (tap) |
+| Place heater/auger | Build button → ghost preview snaps to grid → click to confirm | Build button → tap a cell → Confirm button |
+
+- Players use their own Roblox avatar with the default R15 rig (*designer's
+  call: avatars matter to Roblox players*). Tunnel and block sizes must suit it.
+- On phones, a **tap-and-hold without moving** mines; a **drag** still turns the
+  camera. The two must never be confused.
+- The pickaxe is always in hand; no tool switching.
+- Mining reach: a few blocks from the character (*Config*).
+- Holding keeps swinging. Each hit shows a crack stage; the final hit bursts
+  the block with a pop sound, ice chips, and (for ore) an ore icon flying to the
+  pack meter.
+
+### 6.2 HUD (always visible)
+
+- **Warmth bar** (frost creeps in from screen edges when low)
+- **Pack meter** (e.g. 14 / 20)
+- **Coins**
+- **Depth**
+- **Build** button
+- **Tutorial hint** (one line, only while the tutorial is active)
+
+All touch targets sized for phones. Exact layout is the builder's call; it
+must not look like either reference game's UI.
+
+### 6.3 Warmth
+
+- Max 100. Drains each second you're outside any warm zone. Drain rate depends
+  on the band you're in and your Coat level.
+- Inside a warm zone it refills quickly.
+- **Warm zones:** the town, every claim camp, and every heater's radius, in
+  **any** claim (visiting a neighbour's warm tunnels keeps you warm too).
+- At 25%: frost on screen edges plus a warning sound.
+- At 0: **black out**. Screen fades, you wake at your camp, and you lose half
+  of each ore in your pack (rounded down). Nothing else is lost.
+- The server owns the real Warmth value (it causes a loss). The client shows a
+  smoothed copy.
+- **Feel:** in the cold the screen shifts foggy and blue; in warmth, clear and
+  amber (client-side colour and fog changes).
+
+### 6.4 Pack and selling
+
+- The pack holds a number of ore (start: 20).
+- When full, blocks still break but ore isn't collected, and a clear
+  "Pack full — head home" prompt appears.
+- **Selling:** at the Great Hearth, one prompt sells everything. Coins fly from
+  the pack meter into the coin counter, with a short tally of what sold.
+  (Deliberately not a paper receipt.)
+- Your pack contents are saved when you leave.
+
+### 6.5 Heaters and the thaw
+
+- **Cost:** coins + Emberstone (start: 150 coins + 3 Emberstone).
+  **The first heater is free** (tutorial gift).
+- Placed in an empty (mined-out) cell inside **your own** claim that has a
+  solid block or the floor beneath it.
+- **Warm radius:** a sphere of a few blocks (start: 5).
+- **Thaw:** every block inside a warm radius switches from its ice look to wet
+  dark stone with amber light, **and mines faster** (start: 40% fewer hits).
+- Heaters can be picked up and moved for free (no regret).
+- **Limit:** a maximum number of heaters per claim (start: 8) to protect
+  performance.
+- **Wall-face glow:** the outer face of the claim glows amber in front of
+  warm areas behind it, so the town sees each operation grow. The technique
+  (tinting face blocks, lights behind slightly see-through ice, or similar) is
+  the builder's call. It must read clearly from town and run well on phones.
+
+### 6.6 Augers (automation)
+
+- Unlocked by the Supply Cabin.
+- **Cost:** start 300 coins + 5 Emberstone. Limit per claim (start: 6).
+- Placed like heaters, but **only works inside a warm zone**. If no warmth
+  reaches it, it frosts over and stops.
+- **What it does:** every few seconds it bores small cores out of the **ore
+  blocks touching it** (up to 6 neighbours) **without destroying them**, adding
+  that ore to its **hopper**. More ore around it = more output. This makes
+  placement a real decision: dig next to a vein, warm it, set an auger.
+- **Hopper:** holds a set amount (start: 30). Walk up and interact to
+  empty it into your pack (respects pack space). Full hopper = auger pauses.
+- Augers only run while the owner is in the server (offline earnings is a
+  later idea).
+
+### 6.7 Upgrades (at your Workbench)
+
+Three tracks, five levels each. Levels 4–5 unlock after the Supply Cabin.
+At **level 3** each track forks into a choice of two. Your choice can be
+swapped for free at the Workbench (encourages experimenting).
+
+| Track | Levels | Fork at level 3 (pick one) |
+|---|---|---|
+| **Pick** — fewer hits per block | 1–5 | **Wide Swing:** each hit also chips the blocks beside the target · **Ice Breaker:** much faster on hard ice |
+| **Pack** — carry more ore | 1–5 | **Big Pack:** +50% capacity · **Ore Sense:** ore within a few blocks glows through the ice |
+| **Coat** — slower Warmth drain | 1–5 | **Thick Coat:** even slower drain · **Second Wind:** once per trip, Warmth refills 30% when it would hit zero (a "trip" resets whenever you enter your camp or town) |
+
+- **Ore Sense** needs to show ore that isn't a part yet. The client works out
+  nearby hidden ore from the shared world-generation code and draws small
+  markers. *Designer's call:* this means a cheater could see ore through walls.
+  That's acceptable because there's no player-versus-player competition for ore.
+- Start costs: 50 / 150 / 400 / 1,000 / 2,500 coins (*Config*).
+- The Workbench also has a **Build** tab (heater, auger) that shows costs and
+  limits.
+- Later, each track can grow into its own camp building (Forge, Outfitter,
+  Workshop) so the upgrade tree becomes a camp you can walk around. This version
+  uses one Workbench, built so tracks can be split out later.
+
+---
+
+## 7. Tutorial
+
+The starter quests **are** the tutorial. One step at a time; one short line of
+hint; a glowing **guide trail** from the player to the next target.
+
+| # | Step | Done when | Reward |
+|---|---|---|---|
+| 1 | Mine 5 ore | 5 ore collected | small coins |
+| 2 | Sell at the Great Hearth | first sale | — |
+| 3 | Buy a better pick | Pick level 2 | — |
+| 4 | Build your first heater | first heater placed (it's free) | "First Heater" badge |
+| 5 | Reach the Supply Cabin and thaw it out | cabin searched | Augers, levels 4–5, coins, "Thawed the Cabin" badge |
+
+- Progress saves; a returning player resumes their step or skips the tutorial
+  if it's done.
+- After step 5, the hint line becomes optional goals ("Reach Blue Ice", "Build
+  an auger"). Its exact content is the builder's call.
+
+---
+
+## 8. Multiplayer and social
+
+### 8.1 Claims
+
+- On join: assign the first free claim (1–6), load the player's profile, build
+  their claim from seed + saved mined cells + saved machines, place them at
+  their camp.
+- On leave: save, move any visitors still inside to town, then reset that claim
+  to blank so the next player can take it.
+- Friends who join through Roblox land in the same server (Roblox default).
+
+### 8.2 Visiting
+
+- Anyone can walk into anyone's claim.
+- Only the owner can mine, build, move machines, empty hoppers or search the
+  cabin in a claim (checked on the server).
+
+### 8.3 Warm Welcome
+
+- A button (ProximityPrompt) at each claim's entrance, shown to visitors only.
+- One welcome per visitor, per claim owner, per day (UTC).
+- The owner gets a notification and a +1 on their sign and on the Most Welcomed
+  leaderboard. The visitor gets a small coin tip (start: 10) as thanks.
+- Stored: count in the owner's profile; "who I welcomed today" in the
+  visitor's profile.
+
+### 8.4 Leaderboards
+
+Three physical boards in town, top 10, refreshed about once a minute,
+covering all players (global):
+
+- **Deepest Reach:** deepest z the player has mined.
+- **Biggest Thaw:** number of grid cells in the player's claim (solid or
+  mined) inside at least one of their heaters' warm zones, each counted once.
+- **Most Welcomed:** total Warm Welcomes received.
+
+### 8.5 Badges
+
+At least: First Heater, Thawed the Cabin, Reached Blue Ice, Reached Deep Ice.
+The owner creates badges in the Roblox Creator Hub (this may cost a small
+amount of Robux depending on Roblox's current rules) and pastes their IDs into
+Config.
+
+---
+
+## 9. Look and sound
+
+- **Style:** stylized low-poly, "frosted diorama." Chunky shapes, simple
+  materials, Roblox lighting doing the heavy lifting. Not pixel art (fights
+  Roblox's 3D lighting and looks muddy on phones).
+- **Colour story:**
+  - Cold: pale blue, white, fog, drifting snow.
+  - Warm: amber light, dark wet stone, steam.
+  - Bands get darker and bluer with depth.
+- All colours live in Config as named values.
+- **Sound (placeholders from the Creator Store are fine):** pick swing, crack,
+  block pop, ore pickup, coin tally, cold wind (louder as Warmth drops), fire
+  crackle near heaters, black-out whoosh.
+
+---
+
+## 10. Technical shape
+
+The builder decides the details; these are the decisions already made.
+
+### 10.1 Project layout (Rojo)
+
+```
+default.project.json
+src/
+  server/      → ServerScriptService   (services: claims, mining, warmth,
+                                         machines, economy, data, tutorial,
+                                         leaderboards, welcome)
+  client/      → StarterPlayerScripts  (controllers: mining input, HUD,
+                                         build mode, tutorial trail, cold/warm
+                                         atmosphere)
+  shared/      → ReplicatedStorage     (Config, grid maths, world generation,
+                                         remote definitions)
+```
+
+- One module per job. Short files with comments that explain *why*.
+- `Config` is the only place for numbers, colours, sizes and badge IDs.
+- Third-party code (ProfileStore) is vendored or installed with a package
+  tool; *builder's call*.
+
+### 10.2 Block grid rules
+
+- The server keeps, per active claim, the set of mined cells (and can compute
+  any cell's type from the seed).
+- A block exists as a part **only if** it is solid **and** touches air or the
+  outer face. Mining a block removes it and creates any of its 6 neighbours
+  that are solid and now exposed.
+- Blocks are created on the server so collisions are authoritative.
+  `StreamingEnabled` limits what phones load; the town and wall face stay
+  visible from a distance.
+- Thawed look is applied to exposed blocks within any heater radius, both when
+  a heater is placed or moved and when a block is newly exposed.
+
+### 10.3 Server checks (anti-cheat basics)
+
+- **Mine request:** must be the owner's claim, the cell must be an exposed
+  solid block, within reach of the character (with tolerance), and no faster
+  than the player's pick allows.
+- **Place/move/pick-up:** owner only, valid empty cell, costs paid, limits
+  respected.
+- **Sell / buy / welcome / hopper / cabin:** all checked and applied on the
+  server.
+- The client never tells the server how much it earned.
+
+### 10.4 What gets saved (per player)
+
+- Coins; pack contents.
+- Upgrade levels and fork choices; unlocks (augers, levels 4–5).
+- Tutorial step; badges awarded (Roblox also tracks badges).
+- Claim seed.
+- **Mined cells:** a compact bitset (24×20×80 = 38,400 cells, about 5 KB).
+- Machines: type, cell, hopper contents.
+- Stats: deepest z, thaw count, welcomes received.
+- Who you welcomed today.
+
+### 10.5 Testing
+
+- Pure-logic modules (grid maths, world generation, costs, warmth maths)
+  get automated tests that run outside Studio.
+- Gameplay is checked by the owner in Studio playtests, using a short
+  checklist written for each build step.
+- Phone check: Studio's device emulator, plus at least one real phone before
+  publishing.
+
+---
+
+## 11. The owner's setup and involvement
+
+*To be filled in from the owner's answers before planning:* their Roblox
+experience, how hands-on they want to be with the code, and which computer
+they'll run Roblox Studio on.
+
+---
+
+## 12. Build order
+
+Each step ends with something playable.
+
+1. **The loop.**
+   - Town with the Great Hearth, and one claim with its camp.
+   - Block grid with depth bands and the three ores.
+   - Mining (PC and phone) and the pack.
+   - Selling, the Warmth bar, blacking out.
+   - Saving and loading.
+
+   **Done when:** you can mine, run low on warmth, sell, leave and rejoin with
+   everything intact.
+2. **Heat and machines.**
+   - Workbench with the three tracks and their forks.
+   - Heaters, the thaw look and faster mining, the wall-face glow.
+   - Supply Cabin, then augers and hoppers.
+
+   **Done when:** you can push to Blue Ice using heaters, thaw the cabin, and
+   run augers.
+3. **Ready to publish.**
+   - Six claims per server, visiting rules, Warm Welcome.
+   - Tutorial with the guide trail; leaderboards; badges.
+   - Cold/warm atmosphere, sounds, phone polish, performance pass.
+
+   **Done when:** a new player on a phone finishes the tutorial unaided and the
+   game holds a steady frame rate with six players.
+
+---
+
+## 13. Left to the builder
+
+- Block size, claim size, reach, and every starting number above (tune in
+  playtests; keep them in Config).
+- Ring geometry of the crater and how far apart claims sit.
+- Wall-face glow technique; thaw visuals; crack stages; particles.
+- HUD and menu layout (original, phone-first).
+- Ore cluster shapes and generation details (respecting the tutorial guarantee).
+- Packaging ProfileStore; chunking/streaming settings; remote design.
+- Sounds and models (placeholders fine for steps 1–2).
+- Post-tutorial optional goals.
+
+---
+
+## 14. Ideas parked for later updates (Roblox-proven)
+
+- **Long Winter (rebirth):** let your claim refreeze for a permanent bonus and
+  a fresh, colder glacier.
+- **Monetization (cosmetic or convenience only):**
+  - Heater glow colours, pickaxe skins and lantern styles that others can see.
+  - An "Auto-Sled" game pass that brings auger hoppers home.
+  - Premium Payouts happen automatically from day one.
+- **Growth:** codes, group join reward, daily reward chest, offline earnings
+  ("while you were away").
+- **World:** frozen creatures that become helpers when thawed, cold-snap
+  events, more landmarks, breaking through Ancient Ice.
+- **Co-op:** let friends mine in your claim.
+- **Camp buildings:** split each upgrade track into its own building.
+- **Warm Welcome:** extra glow tiers for well-loved claims.
