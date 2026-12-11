@@ -14,6 +14,7 @@ local specs: { { any } } = {
 	{ "worldgen", require("./worldgen.spec") },
 	{ "mining", require("./mining.spec") },
 	{ "pack", require("./pack.spec") },
+	{ "warmth", require("./warmth.spec") },
 }
 
 local failed = 0
