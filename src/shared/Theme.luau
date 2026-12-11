@@ -29,6 +29,23 @@ Theme.World = {
 	spawn = { color = Color3.fromRGB(170, 175, 185), material = Enum.Material.SmoothPlastic },
 }
 
+-- Screen UI (grey-box: plain panels, readable on a phone).
+Theme.UI = {
+	font = Enum.Font.GothamBold,
+	text = Color3.fromRGB(245, 247, 250),
+	textShadow = Color3.fromRGB(20, 24, 32),
+	panel = Color3.fromRGB(25, 32, 45),
+	panelTransparency = 0.35,
+	barBack = Color3.fromRGB(45, 55, 72),
+	warmth = Color3.fromRGB(255, 160, 60),
+	warmthLow = Color3.fromRGB(120, 180, 255),
+	pack = Color3.fromRGB(205, 120, 75),
+	coins = Color3.fromRGB(255, 215, 90),
+	alert = Color3.fromRGB(255, 120, 90),
+	frost = Color3.fromRGB(200, 225, 255),
+	devPanel = Color3.fromRGB(90, 30, 110),
+}
+
 -- Sound ids such as "rbxassetid://123". An empty string means "no sound yet".
 Theme.Sounds = {
 	swing = "",
