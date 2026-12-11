@@ -34,6 +34,7 @@ warmth. Clients only send "I hit this block" and draw what the server says.
 
 ```bash
 lune run tests/run                                    # run every test
+selene --allow-warnings src tests                     # lint (typos, undefined names)
 rojo build default.project.json -o build/Hearthfront.rbxlx   # build the place file
 scripts/upload.sh                                     # test, build, upload a new Saved version
 ```
@@ -42,7 +43,8 @@ scripts/upload.sh                                     # test, build, upload a ne
 The Open Cloud API key is never stored in the repo: the cloud workspace's network
 proxy adds it to requests for `apis.roblox.com`.
 
-Tool versions: Rojo 7.7.1 and Lune 0.11.2 (pinned in `rokit.toml`).
+Tool versions: Rojo 7.7.1, Lune 0.11.2 and Selene 0.33.0 (pinned in `rokit.toml`).
+Selene uses `roblox-lite.yml`, a short list of the Roblox globals the game uses.
 
 ## Testing in Studio
 

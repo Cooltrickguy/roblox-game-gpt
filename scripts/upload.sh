@@ -27,6 +27,9 @@ fi
 echo "== Running tests"
 lune run tests/run
 
+echo "== Linting"
+selene --allow-warnings src tests
+
 echo "== Building place"
 mkdir -p build
 rojo build default.project.json -o build/Hearthfront.rbxlx

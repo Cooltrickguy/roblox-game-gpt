@@ -1,0 +1,6 @@
+std = "roblox-lite"
+exclude = ["src/server/Packages/*"]
+
+[lints]
+# Roblox modules commonly shadow names like "player" in nested callbacks.
+shadowing = "allow"

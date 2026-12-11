@@ -1,0 +1,43 @@
+# A small Selene standard library: plain Luau plus the Roblox globals this game
+# uses. (Selene's full Roblox library downloads from a source this project's
+# build workspace can't reach.) It catches typos, undefined names and unused
+# variables; it doesn't check Roblox method names.
+---
+base: luau
+name: roblox-lite
+globals:
+  game: { any: true }
+  workspace: { any: true }
+  script: { any: true }
+  plugin: { any: true }
+  Instance: { any: true }
+  Enum: { any: true }
+  Color3: { any: true }
+  ColorSequence: { any: true }
+  ColorSequenceKeypoint: { any: true }
+  NumberSequence: { any: true }
+  NumberSequenceKeypoint: { any: true }
+  NumberRange: { any: true }
+  Vector2: { any: true }
+  Vector3: { any: true }
+  CFrame: { any: true }
+  UDim: { any: true }
+  UDim2: { any: true }
+  Ray: { any: true }
+  RaycastParams: { any: true }
+  OverlapParams: { any: true }
+  TweenInfo: { any: true }
+  Random: { any: true }
+  Rect: { any: true }
+  BrickColor: { any: true }
+  PhysicalProperties: { any: true }
+  Font: { any: true }
+  DateTime: { any: true }
+  task: { any: true }
+  warn: { args: [ { type: "..." } ] }
+  tick: { args: [] }
+  time: { args: [] }
+  typeof: { args: [ { type: any } ] }
+  settings: { args: [] }
+  UserSettings: { args: [] }
+  shared: { property: full-write }
