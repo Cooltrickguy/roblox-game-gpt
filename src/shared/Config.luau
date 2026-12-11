@@ -1,0 +1,100 @@
+--!strict
+-- Every tunable number and string in Hearthfront lives here.
+-- Rules: numbers and strings only (colours, materials and sounds go in Theme),
+-- and no requires or Roblox globals, so the Lune tests can load this file.
+
+local Config = {}
+
+-- The dig site in front of each claim: a 3D grid of blocks.
+-- Coordinates are 0-based: x across (0..width-1), y up (0..height-1),
+-- z into the glacier (0..depth-1). Flat index = x + y*width + z*width*height + 1.
+Config.Grid = { width = 24, height = 20, depth = 80, blockSize = 6 }
+
+-- Six claims ring the crater town.
+Config.World = { claimCount = 6, ringApothem = 140, groundRadius = 200 }
+
+-- The camp's warm zone reaches a few blocks into the face and out from it.
+Config.Camp = { warmDepthBlocks = 3, warmOutsideBlocks = 5 }
+
+-- Cell types stored in the grid.
+Config.Cells = {
+	Air = 0,
+	Snowpack = 1,
+	BlueIce = 2,
+	DeepIce = 3,
+	Frostcopper = 4,
+	Glimmerite = 5,
+	Emberstone = 6,
+}
+
+Config.OreOrder = { "Frostcopper", "Glimmerite", "Emberstone" } -- display and sell order
+Config.OreRarityOrder = { "Emberstone", "Glimmerite", "Frostcopper" } -- generation checks rarest first
+
+Config.Ores = {
+	Frostcopper = { cell = 4, price = 5, hardnessBonus = 2, noiseScale = 6 },
+	Glimmerite = { cell = 5, price = 20, hardnessBonus = 2, noiseScale = 5 },
+	Emberstone = { cell = 6, price = 60, hardnessBonus = 2, noiseScale = 4 },
+}
+
+-- Depth bands, front to back. oreThreshold: higher = rarer;
+-- an ore missing from a band never appears in that band.
+-- The thresholds are calibrated against the world generator's distribution test.
+Config.Bands = {
+	{
+		name = "Snowpack",
+		fromZ = 0,
+		toZ = 24,
+		cell = 1,
+		hardness = 3,
+		drain = 1.0,
+		oreThreshold = { Frostcopper = 0.35, Glimmerite = 0.5, Emberstone = 0.6 },
+	},
+	{
+		name = "Blue Ice",
+		fromZ = 25,
+		toZ = 49,
+		cell = 2,
+		hardness = 6,
+		drain = 1.6,
+		oreThreshold = { Glimmerite = 0.35, Emberstone = 0.45 },
+	},
+	{
+		name = "Deep Ice",
+		fromZ = 50,
+		toZ = 79,
+		cell = 3,
+		hardness = 10,
+		drain = 2.5,
+		oreThreshold = { Glimmerite = 0.35, Emberstone = 0.35 },
+	},
+}
+
+-- Guaranteed Frostcopper right at the face, so the first swings pay off.
+Config.TutorialOre = { { 11, 0, 0 }, { 12, 0, 0 }, { 11, 1, 1 }, { 12, 1, 1 }, { 10, 0, 2 }, { 13, 0, 2 } }
+
+Config.Mining = {
+	swingInterval = 0.25, -- seconds between swings
+	reachBlocks = 3,
+	reachToleranceStuds = 4,
+	pickDamage = { 1, 1.5, 2, 3, 4 }, -- by pick level
+	thawHitMultiplier = 0.6, -- thawed blocks need 40% fewer hits
+	crackShrink = 0.15, -- how much a block shrinks as it cracks
+	touchHoldSeconds = 0.15, -- phone: hold this long to mine
+	touchDragPixels = 10, -- phone: move further than this and it's a camera drag
+}
+
+Config.Warmth = {
+	max = 100,
+	baseDrainPerSecond = 2,
+	refillPerSecond = 20,
+	warningFraction = 0.25,
+	blackoutLoseFraction = 0.5,
+	tickSeconds = 0.25,
+	coatReductionPerLevel = 0.12,
+}
+
+Config.Pack = { baseCapacity = 20 }
+
+Config.Data = { storeName = "Hearthfront_Players_v1" }
+
+return Config

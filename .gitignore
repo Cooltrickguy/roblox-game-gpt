@@ -1,0 +1,11 @@
+# Built place files (made by scripts/upload.sh; never edit these by hand)
+build/
+*.rbxl
+*.rbxlx
+*.rbxl.lock
+*.rbxlx.lock
+
+# Editor and OS clutter
+.DS_Store
+.vscode/
+sourcemap.json

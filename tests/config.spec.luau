@@ -1,0 +1,62 @@
+--!strict
+-- Sanity checks on Config, so a typo in a tunable number is caught before upload.
+
+local Config = require("../src/shared/Config")
+local expect = require("./expect")
+
+local tests = {}
+
+tests["bands cover every depth exactly once"] = function()
+	for z = 0, Config.Grid.depth - 1 do
+		local matches = 0
+		for _, band in Config.Bands do
+			if band.fromZ <= z and z <= band.toZ then
+				matches += 1
+			end
+		end
+		expect.equal(matches, 1, `bands covering z={z}`)
+	end
+end
+
+tests["ore names in OreOrder and OreRarityOrder exist in Ores"] = function()
+	for _, name in Config.OreOrder do
+		expect.truthy(Config.Ores[name], `Ores.{name}`)
+	end
+	for _, name in Config.OreRarityOrder do
+		expect.truthy(Config.Ores[name], `Ores.{name}`)
+	end
+	expect.equal(#Config.OreOrder, 3, "#OreOrder")
+	expect.equal(#Config.OreRarityOrder, 3, "#OreRarityOrder")
+end
+
+tests["each ore's cell matches Config.Cells"] = function()
+	for name, ore in Config.Ores do
+		expect.equal(ore.cell, Config.Cells[name], `Ores.{name}.cell`)
+	end
+end
+
+tests["tutorial ore is inside the grid and near the face"] = function()
+	local g = Config.Grid
+	for i, cell in Config.TutorialOre do
+		local x, y, z = cell[1], cell[2], cell[3]
+		expect.truthy(x >= 0 and x < g.width, `TutorialOre[{i}] x`)
+		expect.truthy(y >= 0 and y < g.height, `TutorialOre[{i}] y`)
+		expect.truthy(z >= 0 and z <= 2, `TutorialOre[{i}] z`)
+	end
+	expect.equal(#Config.TutorialOre, 6, "#TutorialOre")
+end
+
+tests["there are five pick levels"] = function()
+	expect.equal(#Config.Mining.pickDamage, 5, "#pickDamage")
+end
+
+tests["every ore threshold is a number"] = function()
+	for _, band in Config.Bands do
+		for oreName, threshold in band.oreThreshold do
+			expect.truthy(Config.Ores[oreName], `{band.name} threshold names a real ore ({oreName})`)
+			expect.equal(type(threshold), "number", `{band.name}.oreThreshold.{oreName}`)
+		end
+	end
+end
+
+return tests
