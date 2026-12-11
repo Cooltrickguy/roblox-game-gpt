@@ -29,11 +29,14 @@ see from town.
 
 ### Why the owner is making it
 
-The owner chose all three of:
+The owner's goals:
 
 1. **Publish it and grow a player base.**
 2. **Earn Robux eventually.**
-3. **Learn Roblox Studio and Luau** by building it.
+
+They first also picked learning Studio and Luau, then made clear they don't
+want to write code. **Claude writes all the code.** The owner shapes the
+design, answers questions and playtests.
 
 What that means for this design:
 
@@ -43,8 +46,9 @@ What that means for this design:
   within 2 min, first upgrade by minute 3, first heater by minute 10.
 - Fun first, money later. The first version sells nothing, but nothing in it
   should need rewriting when paid items are added.
-- The code is a teaching tool: small, commented files, one job each, and every
-  tweakable number in one settings file.
+- Small, commented files with one job each, and every tweakable number in one
+  settings file, so the owner can ask for a change ("make heaters cheaper") and
+  it touches one line.
 
 ### What success looks like for this version
 
@@ -53,8 +57,8 @@ What that means for this design:
   outside help and understands the whole loop.
 - Average player reaches the back of their claim (the Ancient Ice) in roughly
   **2–3 hours** of play (*builder's starting target; tune in playtests*).
-- The owner can open any file and explain roughly what it does, and can
-  change prices, speeds and colours without touching game logic.
+- The owner never has to touch code to playtest, and every new version reaches
+  their Studio without manual steps.
 
 ---
 
@@ -106,8 +110,13 @@ What that means for this design:
 
 ## 3. Constraints
 
-- **Platform:** Roblox Studio, Luau. Code lives in this Git repo and is synced
-  into Studio with **Rojo**. The owner is starting from a blank project.
+- **Platform:** Roblox Studio, Luau, starting from a blank project.
+  - The code lives in this Git repo.
+  - Claude builds the place file from it with **Rojo** and **uploads it
+    automatically** to the owner's experience through Roblox Open Cloud.
+  - The owner opens the place in Studio only to playtest. Anything changed by
+    hand in Studio is overwritten by the next upload, so changes are requested
+    from Claude instead.
 - **Server authority:** the server decides what gets mined, what anyone
   earns, and where things are placed. The client only asks and displays.
   (Required because the game will later sell things.)
@@ -117,8 +126,9 @@ What that means for this design:
 - **Saving:** Roblox DataStores through **ProfileStore** (widely used free
   library with session locking, so progress isn't lost or duplicated when
   players hop servers).
-- **Learning:** small modules with comments explaining *why*; one `Config`
-  module holds every tunable number, colour and badge ID.
+- **Code style:** small modules with comments explaining *why*. One `Config`
+  module holds every tunable number and badge ID; one `Theme` module holds
+  colours, materials and sound IDs.
 - **Originality:** see Anti-goals.
 
 ---
@@ -428,6 +438,9 @@ Config.
 
 ## 9. Look and sound
 
+- **Build step 1 uses grey boxes** (owner's call): judge the fun before the
+  art. Models and UI art come from ForgeGUI in build step 2 onward, in a saved
+  ForgeGUI style matching this section.
 - **Style:** stylized low-poly, "frosted diorama." Chunky shapes, simple
   materials, Roblox lighting doing the heavy lifting. Not pixel art (fights
   Roblox's 3D lighting and looks muddy on phones).
@@ -504,59 +517,61 @@ src/
 ### 10.5 Testing
 
 - Pure-logic modules (grid maths, world generation, costs, warmth maths)
-  get automated tests that run outside Studio. *Designer's call:* Claude runs
-  these while reviewing, in the cloud workspace, so the owner doesn't need to
-  install test tools.
-- Gameplay is checked by the owner in Studio playtests, using a short
-  checklist written for each build step.
+  get automated tests that Claude runs in the cloud workspace before every
+  upload.
+- Gameplay is checked by the owner in Studio playtests at checkpoints, helped
+  by the automatic Studio self-check and the Studio-only dev panel (§11).
 - Phone check: Studio's device emulator, plus at least one real phone before
   publishing.
 
 ---
 
-## 11. The owner's setup and involvement
+## 11. Who does what
 
 ### What the owner said
 
-- **Experience:** mostly none. They've made code with the help of AI but are
-  new to Roblox Studio and Luau.
-- **How hands-on:** they want to write most of the code themselves, with
-  Claude guiding and reviewing (AI help while writing is fine).
+- **Experience:** mostly none with code; new to Roblox Studio and Luau.
+- **Role:** the owner doesn't want to write code. **Claude writes all of it.**
+  The owner shapes the design, answers questions and playtests.
 - **Computer:** Windows PC.
+- **Getting versions into Studio:** automatic upload.
+- **Art:** grey blocks first; art later.
 
-### What that means for the plan
+### Claude
 
-- **The plan is a series of small lessons, not a task list.** Each lesson:
-  1. Explains one idea in plain words (for example, "what a RemoteEvent is",
-     "why the server decides what you mined").
-  2. Says exactly what to build and where it goes.
-  3. Gives a "you're done when…" check the owner can do in a Studio playtest.
-  4. Ends with the owner pushing their work to GitHub for Claude to review.
-- **The first lessons cover Studio basics** (Explorer, Properties, playtesting,
-  the Output window) before any game code.
-- **Reviews** check for bugs, server-authority holes, and phone problems.
-  Claude explains each issue rather than silently rewriting it.
-- **Exceptions where Claude writes the code** (*designer's call*; the owner
-  can overrule):
-  - The **project setup**: Rojo project file, folders and an empty `Config`.
-    It's plumbing, not game design, and getting it wrong blocks everything.
-  - The **saving layer** built on ProfileStore. A mistake here can wipe or
-    duplicate real players' progress once the game is public, which is the
-    costliest kind of bug to learn on. Claude writes it with heavy comments
-    and walks through it.
-- **The owner can switch any lesson to "Claude writes it, then explains"** if
-  they get stuck or want to move faster.
+- Writes all code and its automated tests.
+- Builds the place file and uploads each new version to the owner's experience
+  through Roblox Open Cloud (`versionType=Saved`).
+- Adds a **Studio self-check** that runs automatically when the owner presses
+  Play in Studio. It prints a PASS/FAIL report to Output, so most checks need
+  only a screenshot.
+- Adds a **Studio-only dev panel** with buttons like "Fill pack" and "Warmth
+  10%", so the owner can test edge cases without waiting. The server ignores
+  these buttons outside Studio.
+- Makes 3D models and interface art with **ForgeGUI**, from build step 2
+  onward. Claude asks before generating a batch, because each model costs
+  ForgeGUI credits. The owner connects ForgeGUI to their Roblox account once,
+  so models publish straight to it; the game then loads them by asset ID.
 
-### Setup on Windows (*designer's call*; exact steps go in the plan)
+### The owner
 
-- **Roblox Studio.**
-- **Visual Studio Code**, with two extensions:
-  - **Rojo**, which installs and runs Rojo.
-  - **Luau Language Server**, for autocomplete and error hints.
-- The **Rojo plugin** inside Studio, to receive the synced files.
-- **GitHub Desktop**: the friendliest way for a beginner to save work to the
-  repo and send it for review.
-- **Working branch:** `claude/gallant-babbage-q7tcex` for now.
+- Makes design calls and answers Claude's questions (multiple choice, with a
+  write-in option).
+- **One-time setup:**
+  1. Install Roblox Studio.
+  2. Create and publish a private experience.
+  3. Turn on Studio access to API services.
+  4. Set the server size to 6.
+  5. Send Claude the experience and place IDs.
+  6. Create an Open Cloud API key, entered through a secure form and never
+     in chat.
+- **Playtest checkpoints** (about 4 per build step):
+  1. Open the latest version in Studio.
+  2. Press Play.
+  3. Follow a short checklist.
+  4. Send screenshots or answers back.
+- Doesn't edit the place in Studio, because uploads overwrite it. Any change
+  goes through Claude.
 
 ---
 
