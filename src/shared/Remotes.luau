@@ -7,7 +7,7 @@
 -- What each remote carries (server is always the authority):
 --   MineHit      client → server  (slot: number, index: number)
 --   BlockBroken  server → clients (position: Vector3, cellType: number, collected: boolean, miner: Player)
---   SoldOre      server → client  ({ total: number, lines: { { name, count, coins } } })
+--   SoldOre      server → client  (Pack.SellSummary: { total, lines = { { oreId, count, price, subtotal } } })
 --   BlackedOut   server → client  (lost: { [oreName]: number })
 --   DevAction    client → server  (action: string)   Studio only
 
