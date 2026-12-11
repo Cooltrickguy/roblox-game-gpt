@@ -71,6 +71,17 @@ function EconomyService.clearPack(player: Player)
 	end
 end
 
+-- Blacking out (or dying in the cold) loses part of each ore. Returns what was lost.
+function EconomyService.applyBlackoutLoss(player: Player): { [string]: number }
+	local data = DataService.getData(player)
+	if data == nil then
+		return {}
+	end
+	local lost = Pack.blackoutLoss(data.pack, Config.Warmth.blackoutLoseFraction)
+	EconomyService.refreshAttributes(player)
+	return lost
+end
+
 local function hookSellPrompt(prompt: Instance)
 	if prompt:IsA("ProximityPrompt") then
 		prompt.Triggered:Connect(function(player)

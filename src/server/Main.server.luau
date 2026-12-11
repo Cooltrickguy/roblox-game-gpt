@@ -21,7 +21,7 @@ require(Server.Services.ClaimService).start()                -- T9
 require(Server.Services.EconomyService).start()              -- T10
 require(Server.Services.MiningService).start()               -- T10
 require(Server.Dev.DevService).start()                       -- T11 (Studio only)
--- require(Server.Services.WarmthService).start()            -- T12
+require(Server.Services.WarmthService).start()               -- T12
 require(Server.Dev.SelfCheck).start()                        -- T8 (runs last, Studio only)
 
 print("[Hearthfront] server started")

@@ -7,6 +7,7 @@
 --   top right     coins (counts up when they change), depth
 --   bottom centre "Pack full — head home"
 --   middle        sell tally for a few seconds after selling
+--   full screen   frost creeping in as warmth runs low; the blackout fade
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -25,6 +26,11 @@ local MIN_TEXT = 14
 local MAX_TEXT = 28
 local TALLY_SECONDS = 3
 local COIN_COUNT_SECONDS = 0.5
+local FROST_MAX_OPACITY_TRANSPARENCY = 0.55 -- frost at warmth 0
+local BLACKOUT_FADE_IN = 0.4
+local BLACKOUT_HOLD = 0.8
+local BLACKOUT_FADE_OUT = 0.6
+local BLACKOUT_MESSAGE = "You blacked out — half your pack was lost."
 
 -- Built in start(); other controllers (T12) reach these through HudController.
 HudController.gui = nil :: ScreenGui?
@@ -93,6 +99,7 @@ local function buildGui(): { [string]: any }
 	gui.Name = "HUD"
 	gui.ResetOnSpawn = false
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.DisplayOrder = 1
 
 	-- Top left: warmth and pack.
 	local left = panel("Status", {
@@ -239,6 +246,103 @@ local function bindDepth(ui: { [string]: any })
 	update()
 end
 
+local function playSound(id: string)
+	if id == "" then
+		return
+	end
+	local sound = Instance.new("Sound")
+	sound.SoundId = id
+	sound.Parent = player:WaitForChild("PlayerGui")
+	sound.Ended:Once(function()
+		sound:Destroy()
+	end)
+	sound:Play()
+end
+
+local function fullScreenGui(name: string, displayOrder: number): ScreenGui
+	local gui = Instance.new("ScreenGui")
+	gui.Name = name
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = true
+	gui.DisplayOrder = displayOrder
+	gui.Parent = player:WaitForChild("PlayerGui")
+	return gui
+end
+
+local function bindWarmth(ui: { [string]: any })
+	local frostGui = fullScreenGui("Frost", 0)
+	local frost = Instance.new("Frame")
+	frost.Name = "Overlay"
+	frost.Size = UDim2.fromScale(1, 1)
+	frost.BackgroundColor3 = UI.frost
+	frost.BackgroundTransparency = 1
+	frost.BorderSizePixel = 0
+	frost.Parent = frostGui
+
+	local warningAt = Config.Warmth.max * Config.Warmth.warningFraction
+	local wasWarning = false
+
+	local function update()
+		local warmth = player:GetAttribute("Warmth") or Config.Warmth.max
+		local fraction = math.clamp(warmth / Config.Warmth.max, 0, 1)
+		local warning = warmth <= warningAt
+
+		TweenService:Create(
+			ui.warmthFill,
+			TweenInfo.new(Config.Warmth.tickSeconds, Enum.EasingStyle.Linear),
+			{ Size = UDim2.fromScale(fraction, 1) }
+		):Play()
+		ui.warmthFill.BackgroundColor3 = if warning then UI.warmthLow else UI.warmth
+
+		-- Frost: invisible above the warning line, thickening to its max at zero.
+		local frostAmount = if warning then 1 - warmth / warningAt else 0
+		frost.BackgroundTransparency = 1 - frostAmount * (1 - FROST_MAX_OPACITY_TRANSPARENCY)
+
+		if warning and not wasWarning then
+			playSound(Theme.Sounds.warning)
+		end
+		wasWarning = warning
+	end
+	player:GetAttributeChangedSignal("Warmth"):Connect(update)
+	update()
+end
+
+local function bindBlackout()
+	local blackoutGui = fullScreenGui("Blackout", 20)
+	local cover = Instance.new("Frame")
+	cover.Name = "Cover"
+	cover.Size = UDim2.fromScale(1, 1)
+	cover.BackgroundColor3 = Color3.new(0, 0, 0)
+	cover.BackgroundTransparency = 1
+	cover.BorderSizePixel = 0
+	cover.Parent = blackoutGui
+	local message = label("Message", BLACKOUT_MESSAGE, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.7, 0.08),
+		TextTransparency = 1,
+		TextStrokeTransparency = 1,
+	})
+	message.Parent = cover
+
+	local running = 0
+	Remotes.get("BlackedOut").OnClientEvent:Connect(function()
+		running += 1
+		local mine = running
+		playSound(Theme.Sounds.blackout)
+		local fadeIn = TweenInfo.new(BLACKOUT_FADE_IN)
+		TweenService:Create(cover, fadeIn, { BackgroundTransparency = 0 }):Play()
+		TweenService:Create(message, fadeIn, { TextTransparency = 0 }):Play()
+		task.wait(BLACKOUT_FADE_IN + BLACKOUT_HOLD)
+		if running ~= mine then
+			return -- a newer blackout took over the fade
+		end
+		local fadeOut = TweenInfo.new(BLACKOUT_FADE_OUT)
+		TweenService:Create(cover, fadeOut, { BackgroundTransparency = 1 }):Play()
+		TweenService:Create(message, fadeOut, { TextTransparency = 1 }):Play()
+	end)
+end
+
 local function bindSellTally(ui: { [string]: any })
 	local showToken = 0
 	Remotes.get("SoldOre").OnClientEvent:Connect(function(summary)
@@ -286,6 +390,8 @@ function HudController.start()
 	bindCoins(ui)
 	bindDepth(ui)
 	bindSellTally(ui)
+	bindWarmth(ui)
+	bindBlackout()
 end
 
 return HudController
