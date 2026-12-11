@@ -15,7 +15,7 @@ for _, name in Remotes.Names do
 	Remotes.get(name)
 end
 
--- require(Server.Services.DataService).start()              -- T2
+require(Server.Services.DataService).start()                 -- T2
 -- require(Server.World.TownBuilder).build(Config)           -- T8
 -- require(Server.Services.ClaimService).start()             -- T9
 -- require(Server.Services.EconomyService).start()           -- T10

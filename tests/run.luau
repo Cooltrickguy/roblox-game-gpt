@@ -9,6 +9,7 @@ local process = require("@lune/process")
 
 local specs: { { any } } = {
 	{ "config", require("./config.spec") },
+	{ "minedcodec", require("./minedcodec.spec") },
 }
 
 local failed = 0
