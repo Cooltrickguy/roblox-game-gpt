@@ -1,13 +1,19 @@
 # Art direction
 
-Style: stylized low-poly "frosted diorama" (design spec §9). Saved in ForgeGUI as
-the style **Hearthfront — Frosted Diorama** (version 1), so every generated model
-and image follows the same brief.
+Style: stylized low-poly "frosted diorama", **leaning cosy and warm** (design
+spec §9). Firelight is the hero; the cold is soft and frames the warmth.
+Saved in ForgeGUI as the style **Hearthfront — Frosted Diorama**:
+
+- v1: first brief (cooler, more contrast)
+- v2: cosier and warmer, chosen by the owner
+- v3: v2 plus the two `v2-cosy` images as reference images (current)
 
 | File | What it shows |
 |---|---|
-| `concept-town-v1.png` | The crater town: Great Hearth in the middle, six glacier claims around it separated by rock ribs, a camp stove at each claim |
-| `concept-tunnel-v1.png` | Inside a claim tunnel: a block cracking, Frostcopper, Glimmerite and Emberstone in the walls, a camp stove behind |
+| `concept-town-v2-cosy.png` | **Current.** The crater town at dusk: Great Hearth, log cabins, lantern strings, a camp stove at each claim |
+| `concept-tunnel-v2-cosy.png` | **Current.** A miner in a claim tunnel with a cracking block, ore in the walls, the camp stove behind |
+| `concept-town-v1.png` | First pass at the town (cooler) |
+| `concept-tunnel-v1.png` | First pass at a tunnel (cooler) |
 
 These are concept images for mood and colour, not in-game screenshots. In-game
 tunnels are square, one block at a time.

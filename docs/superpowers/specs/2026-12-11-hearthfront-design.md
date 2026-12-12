@@ -444,6 +444,13 @@ Config.
 - **Style:** stylized low-poly, "frosted diorama." Chunky shapes, simple
   materials, Roblox lighting doing the heavy lifting. Not pixel art (fights
   Roblox's 3D lighting and looks muddy on phones).
+- **Leaning cosy and warm** (owner's call, after the first concept art):
+  firelight is the hero. Soft rounded shapes and pillowy snow; amber light
+  pools that tint the snow gold; lanterns, chimney smoke and steam. The cold
+  is gentle (powder blue and lavender shadows, light mist) and frames the
+  warmth rather than overpowering it. Even deep tunnels keep a little warm
+  glow. ForgeGUI style "Hearthfront — Frosted Diorama" v2 holds this brief;
+  concept images live in `docs/art/`.
 - **Colour story:**
   - Cold: pale blue, white, fog, drifting snow.
   - Warm: amber light, dark wet stone, steam.
