@@ -79,7 +79,10 @@ Config.Mining = {
 	swingInterval = 0.375, -- seconds between swings (about 2.7 a second)
 	reachBlocks = 3,
 	reachToleranceStuds = 4,
-	pickDamage = { 1.5, 2.25, 3, 4.5, 6 }, -- by pick level (x1.5 when swings slowed to 0.375 s)
+	-- By pick level (x1.5 when swings slowed to 0.375 s). Levels 2 and 4 were
+	-- nudged (2.25 to 2.5, 4.5 to 5) so every level saves swings where newer
+	-- players mine (owner's call, progression pass).
+	pickDamage = { 1.5, 2.5, 3, 5, 6 },
 	iceBreaker = { damageMultiplier = 1.5, minHardness = 6 }, -- Pick fork: more damage in Blue and Deep Ice
 	thawHitMultiplier = 0.6, -- thawed blocks need 40% fewer hits
 	crackShrink = 0.15, -- how much a block shrinks as it cracks
@@ -125,6 +128,9 @@ Config.Upgrades = {
 	forkLevel = 3,
 	workbenchReach = 16, -- studs: you buy at your own Workbench
 	tracks = { "Pick", "Pack", "Coat", "Forge" }, -- display order
+	-- The suggested goal is the cheapest next level; ties go in this order
+	-- (Coat before Pack: early trips end in the cold before the pack fills).
+	goalOrder = { "Pick", "Coat", "Pack", "Forge" },
 	forks = {
 		Pick = { "WideSwing", "IceBreaker" },
 		Pack = { "BigPack", "OreSense" },

@@ -28,6 +28,8 @@ export type PlayerData = {
 	heaters: { number }, -- cells (grid indices) with a placed heater
 	heaterStock: number, -- heaters picked up and carried, ready to place again
 	freeHeaterUsed: boolean, -- the first heater is free
+	goal: string, -- the Workbench track the player pinned as their goal ("" = suggest one)
+	deepest: number, -- the deepest z the player has mined a block at
 	dataVersion: number,
 }
 
@@ -53,6 +55,9 @@ DataService.TEMPLATE = {
 	heaters = {},
 	heaterStock = 0,
 	freeHeaterUsed = false,
+	-- Added with the progression pass. Older saves get these from Reconcile.
+	goal = "",
+	deepest = 0,
 	dataVersion = 1,
 }
 

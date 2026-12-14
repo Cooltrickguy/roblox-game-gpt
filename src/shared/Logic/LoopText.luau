@@ -259,6 +259,41 @@ function LoopText.heaterButton(
 	return `Place heater\n{heaterCost(config)}`
 end
 
+-- Goals ------------------------------------------------------------------------
+
+-- Under the coins: the upgrade you're saving for (Logic/Upgrades.nextGoal).
+function LoopText.goalLine(track: string?, nextLevel: number, coins: number, cost: number): string
+	if track == nil then
+		return "Every upgrade bought!"
+	elseif coins >= cost then
+		return `Next: {track} level {nextLevel} · ready to buy`
+	end
+	return `Next: {track} level {nextLevel} · {coins}/{cost}`
+end
+
+-- Added to the sell tally: how close the goal is now.
+function LoopText.goalAfterSale(track: string?, nextLevel: number, coins: number, cost: number): string?
+	if track == nil then
+		return nil
+	elseif coins >= cost then
+		return `You can buy {track} level {nextLevel} at your Workbench!`
+	end
+	return `{cost - coins} more coins for {track} level {nextLevel}.`
+end
+
+function LoopText.goalSet(track: string, nextLevel: number): string
+	return `Goal set: {track} level {nextLevel}.`
+end
+
+function LoopText.goalCleared(): string
+	return "Goal cleared. Showing the cheapest upgrade."
+end
+
+-- The Workbench row's goal toggle.
+function LoopText.goalButton(isGoal: boolean): string
+	return if isGoal then "Your goal" else "Set as goal"
+end
+
 -- Warmth -----------------------------------------------------------------------
 
 -- Under the warmth bar: which warm zone you're in, or how long the cold allows.

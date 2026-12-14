@@ -89,4 +89,23 @@ tests["every ore threshold is a number"] = function()
 	end
 end
 
+tests["the goal order names every upgrade track once"] = function()
+	local seen = {}
+	for _, track in Config.Upgrades.goalOrder do
+		expect.truthy(table.find(Config.Upgrades.tracks, track) ~= nil, `{track} is a track`)
+		expect.truthy(not seen[track], `{track} once`)
+		seen[track] = true
+	end
+	expect.equal(#Config.Upgrades.goalOrder, #Config.Upgrades.tracks, "all tracks")
+end
+
+tests["each Pick level deals more damage than the last"] = function()
+	local damage = Config.Mining.pickDamage
+	for level = 2, #damage do
+		expect.truthy(damage[level] > damage[level - 1], `level {level}`)
+	end
+	expect.equal(damage[2], 2.5, "level 2 (owner's call: nudged from 2.25)")
+	expect.equal(damage[4], 5, "level 4 (owner's call: nudged from 4.5)")
+end
+
 return tests

@@ -74,6 +74,145 @@ function Upgrades.forgeStats(level: number, config: any): (number, number)
 	return config.Forge.secondsPerOreByLevel[level], config.Forge.capacityByLevel[level]
 end
 
+-- Same as LoopText.duration (pure modules don't require each other).
+local function duration(seconds: number): string
+	local s = math.max(0, math.ceil(seconds - 1e-6))
+	if s < 60 then
+		return `{s}s`
+	end
+	return string.format("%dm %02ds", math.floor(s / 60), s % 60)
+end
+
+function Upgrades.isTrack(track: string, config: any): boolean
+	return table.find(config.Upgrades.tracks, track) ~= nil
+end
+
+export type BandSwings = { name: string, ice: number, ore: number }
+
+-- Swings to break plain ice and an ore block at the front of each band, for a
+-- pick level and fork. Matches Logic/Mining.hitsFor (not thawed).
+function Upgrades.swingsByBand(level: number, fork: string?, config: any): { BandSwings }
+	local oreBonus = 0
+	for _, ore in config.Ores do
+		oreBonus = math.max(oreBonus, ore.hardnessBonus)
+	end
+	local result: { BandSwings } = {}
+	for _, band in config.Bands do
+		local damage = Upgrades.pickDamage(level, fork, band.hardness, config)
+		table.insert(result, {
+			name = band.name,
+			ice = math.max(1, math.ceil(band.hardness / damage)),
+			ore = math.max(1, math.ceil((band.hardness + oreBonus) / damage)),
+		})
+	end
+	return result
+end
+
+-- The two bands worth talking about: the deepest band reached and the next
+-- one, or the one before it if that's already the last.
+local function nearbyBands(deepestBand: number?, count: number): { number }
+	local deepest = math.clamp(deepestBand or 1, 1, count)
+	if count == 1 then
+		return { 1 }
+	elseif deepest < count then
+		return { deepest, deepest + 1 }
+	end
+	return { deepest - 1, deepest }
+end
+
+export type BenefitContext = {
+	fork: string?, -- the track's chosen fork ("" or nil for none)
+	deepestBand: number?, -- the deepest band the player has mined in (1 if unknown)
+	packCapacity: number?, -- the player's pack size (for the Forge)
+}
+
+-- What buying the next level means in play, for the Workbench's second line:
+-- swings saved, how long a full warmth bar lasts, ore carried, smelting time.
+-- Empty at the top level.
+function Upgrades.benefitText(track: string, level: number, config: any, context: BenefitContext?): string
+	if Upgrades.costToNext(level, config) == nil then
+		return ""
+	end
+	local ctx: BenefitContext = context or {}
+	local forkNow = Upgrades.activeFork(level, ctx.fork, config)
+	local forkNext = Upgrades.activeFork(level + 1, ctx.fork, config)
+	local bands = config.Bands
+	local nearby = nearbyBands(ctx.deepestBand, #bands)
+
+	if track == "Pick" then
+		local now = Upgrades.swingsByBand(level, forkNow, config)
+		local nxt = Upgrades.swingsByBand(level + 1, forkNext, config)
+		local function change(i: number): string?
+			local bits = {}
+			if nxt[i].ice < now[i].ice then
+				table.insert(bits, `{now[i].ice} → {nxt[i].ice}`)
+			end
+			if nxt[i].ore < now[i].ore then
+				table.insert(bits, `ore {now[i].ore} → {nxt[i].ore}`)
+			end
+			return if #bits > 0 then `{now[i].name} {table.concat(bits, ", ")}` else nil
+		end
+		local parts = {}
+		for _, i in nearby do
+			local text = change(i)
+			if text then
+				table.insert(parts, text)
+			end
+		end
+		if #parts == 0 then -- nothing changes nearby: name the shallowest bands it helps
+			for i = 1, #bands do
+				local text = change(i)
+				if text and #parts < 2 then
+					table.insert(parts, text)
+				end
+			end
+		end
+		return if #parts > 0 then `Swings: {table.concat(parts, " · ")}` else ""
+	elseif track == "Coat" then
+		local w = config.Warmth
+		local parts = {}
+		for _, i in nearby do
+			local drain = w.baseDrainPerSecond * bands[i].drain
+			local before = w.max / (drain * Upgrades.coatDrainFactor(level, forkNow, config))
+			local after = w.max / (drain * Upgrades.coatDrainFactor(level + 1, forkNext, config))
+			table.insert(parts, `{bands[i].name} {duration(before)} → {duration(after)}`)
+		end
+		return `Full bar lasts: {table.concat(parts, " · ")}`
+	elseif track == "Pack" then
+		local more = Upgrades.packCapacity(level + 1, forkNext, config) - Upgrades.packCapacity(level, forkNow, config)
+		return `Carry {more} more ore each trip`
+	elseif track == "Forge" then
+		local pack = ctx.packCapacity or config.Pack.capacityByLevel[1]
+		local before = Upgrades.forgeStats(level, config)
+		local after = Upgrades.forgeStats(level + 1, config)
+		return `A full pack smelts in {duration(pack * before)} → {duration(pack * after)}`
+	end
+	return ""
+end
+
+-- What to work toward: the pinned track while it can still level up, else the
+-- cheapest next level (ties in Config.Upgrades.goalOrder). Returns the track
+-- and its cost, or nil when every track is at the top.
+function Upgrades.nextGoal(levels: { [string]: number }, pinned: string?, config: any): (string?, number?)
+	local function levelOf(track: string): number
+		return levels[track] or 1
+	end
+	if pinned ~= nil and pinned ~= "" and Upgrades.isTrack(pinned, config) then
+		local cost = Upgrades.costToNext(levelOf(pinned), config)
+		if cost ~= nil then
+			return pinned, cost
+		end
+	end
+	local best: string?, bestCost: number? = nil, nil
+	for _, track in config.Upgrades.goalOrder do
+		local cost = Upgrades.costToNext(levelOf(track), config)
+		if cost ~= nil and (bestCost == nil or cost < bestCost) then
+			best, bestCost = track, cost
+		end
+	end
+	return best, bestCost
+end
+
 -- What a track does at a level, for the Workbench (forks are described apart).
 function Upgrades.effectText(track: string, level: number, config: any): string
 	if track == "Pick" then

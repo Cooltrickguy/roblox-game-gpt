@@ -9,6 +9,12 @@
 -- your own Workbench. Levels and forks are published as player attributes for
 -- the client: Up_<track> and Fork_<track>.
 --
+-- Progress: the player can pin a track as their goal (SetGoal, from the
+-- Workbench screen; the same track again clears it). Otherwise the goal is the
+-- cheapest next level (Logic/Upgrades.nextGoal). Published: Goal (the pinned
+-- track or "") and Deepest (the deepest z mined, which the Workbench uses to
+-- talk about the bands that matter to you).
+--
 -- Other services read the effects from here (pick damage, pack capacity, coat,
 -- Forge speed) and can ask to hear about changes with onChanged.
 
@@ -78,11 +84,42 @@ function UpgradeService.onChanged(callback: (Player) -> ())
 	table.insert(changedCallbacks, callback)
 end
 
+-- The upgrade the player is working toward: track, cost and the level it buys.
+function UpgradeService.goalOf(player: Player): (string?, number, number)
+	local data = DataService.getData(player)
+	if data == nil then
+		return nil, 0, 0
+	end
+	local levels: { [string]: number } = {}
+	for _, track in U.tracks do
+		levels[track] = UpgradeService.levelOf(player, track)
+	end
+	local track, cost = Upgrades.nextGoal(levels, data.goal, Config)
+	if track == nil then
+		return nil, 0, 0
+	end
+	return track, cost or 0, levels[track] + 1
+end
+
+-- MiningService calls this for each block broken.
+function UpgradeService.noteDepth(player: Player, z: number)
+	local data = DataService.getData(player)
+	if data and z > data.deepest then
+		data.deepest = z
+		player:SetAttribute("Deepest", z)
+	end
+end
+
 local function publish(player: Player)
 	local data = DataService.getData(player)
 	if data == nil then
 		return
 	end
+	if data.goal ~= "" and (not Upgrades.isTrack(data.goal, Config) or Upgrades.costToNext(UpgradeService.levelOf(player, data.goal), Config) == nil) then
+		data.goal = "" -- a goal that's reached its top level (or isn't a track) is done
+	end
+	player:SetAttribute("Goal", data.goal)
+	player:SetAttribute("Deepest", data.deepest)
 	for _, track in U.tracks do
 		player:SetAttribute(`Up_{track}`, UpgradeService.levelOf(player, track))
 		if FORKS[track] then
@@ -152,6 +189,26 @@ function UpgradeService.chooseFork(player: Player, track: any, forkId: any)
 	notify(player, LoopText.forkChosen(forkId), "good")
 end
 
+-- Pins a track as the goal, or clears it if it's already the goal. Works
+-- anywhere: it only changes what the HUD shows.
+function UpgradeService.setGoal(player: Player, track: any)
+	local data = DataService.getData(player)
+	if data == nil or type(track) ~= "string" or not Upgrades.isTrack(track, Config) then
+		return
+	end
+	local level = UpgradeService.levelOf(player, track)
+	if data.goal == track then
+		data.goal = ""
+		notify(player, LoopText.goalCleared(), "info")
+	elseif Upgrades.costToNext(level, Config) ~= nil then
+		data.goal = track
+		notify(player, LoopText.goalSet(track, level + 1), "info")
+	else
+		return
+	end
+	publish(player)
+end
+
 -- Studio only (DEV panel): every track one level up, free.
 function UpgradeService.devLevelUp(player: Player)
 	local data = DataService.getData(player)
@@ -184,6 +241,13 @@ local function registerChecks()
 		end
 	end)
 
+	SelfCheck.add("the goal and deepest depth are published", function(player)
+		assert(type(player:GetAttribute("Goal")) == "string", "no Goal attribute")
+		assert(type(player:GetAttribute("Deepest")) == "number", "no Deepest attribute")
+		local track = UpgradeService.goalOf(player)
+		assert(track == nil or Upgrades.isTrack(track, Config), "goal is not a track")
+	end)
+
 	SelfCheck.add("your Workbench is in reach from its prompt", function(player)
 		local claim = ClaimService.getClaimOf(player)
 		assert(claim, "player has no claim")
@@ -201,6 +265,7 @@ function UpgradeService.start()
 	end)
 	Remotes.get("BuyUpgrade").OnServerEvent:Connect(UpgradeService.buy)
 	Remotes.get("ChooseFork").OnServerEvent:Connect(UpgradeService.chooseFork)
+	Remotes.get("SetGoal").OnServerEvent:Connect(UpgradeService.setGoal)
 
 	for _, prompt in CollectionService:GetTagged("WorkbenchPrompt") do
 		hookPrompt(prompt)

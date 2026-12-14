@@ -35,6 +35,7 @@ Remotes.Names = {
 	"ChooseFork",
 	"PlaceHeater",
 	"OreSense",
+	"SetGoal",
 }
 
 local known: { [string]: boolean } = {}

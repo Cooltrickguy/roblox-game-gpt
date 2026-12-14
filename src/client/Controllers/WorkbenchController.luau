@@ -4,11 +4,14 @@
 -- you walk away.
 --
 -- One row per track (Pick, Pack, Coat, Forge): level, what the next level
--- does, and a Buy button with the price. From level 3, Pick, Pack and Coat
+-- does (the number, then what it means in play: swings saved, how long the
+-- cold allows, ore carried, smelting time), and a Buy button with the price
+-- (or how many more coins you need). "Set as goal" pins the track as the
+-- HUD's goal; the goal's row is outlined. From level 3, Pick, Pack and Coat
 -- show their two forks; tap one to choose it (free to swap). A last row
 -- explains heaters. Everything shown comes from player attributes (Coins,
--- Up_<track>, Fork_<track>, HeaterStock, HeatersPlaced); the server checks
--- every purchase.
+-- Up_<track>, Fork_<track>, Goal, Deepest, PackCapacity, HeaterStock,
+-- HeatersPlaced); the server checks every purchase.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -19,6 +22,7 @@ local Theme = require(ReplicatedStorage.Shared.Theme)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local LoopText = require(ReplicatedStorage.Shared.Logic.LoopText)
 local Upgrades = require(ReplicatedStorage.Shared.Logic.Upgrades)
+local WorldGen = require(ReplicatedStorage.Shared.Logic.WorldGen)
 
 local WorkbenchController = {}
 
@@ -33,6 +37,9 @@ local DARK_TEXT = Color3.fromRGB(25, 32, 45)
 type Row = {
 	title: TextLabel,
 	effect: TextLabel,
+	benefit: TextLabel,
+	goalButton: TextButton,
+	goalStroke: UIStroke,
 	buy: TextButton,
 	forkHint: TextLabel?,
 	forkButtons: { [string]: TextButton },
@@ -140,7 +147,52 @@ local function buildRow(track: string, order: number, parent: Instance): Row
 		Remotes.get("BuyUpgrade"):FireServer(track)
 	end)
 
-	local row: Row = { title = title, effect = effect, buy = buy, forkButtons = {}, forkHint = nil, forkLine = nil }
+	-- Second line: what the next level means in play, and the goal toggle.
+	local detail = Instance.new("Frame")
+	detail.Name = "Detail"
+	detail.LayoutOrder = 2
+	detail.BackgroundTransparency = 1
+	detail.Size = UDim2.new(1, 0, 0, 0)
+	detail.AutomaticSize = Enum.AutomaticSize.Y
+	detail.Parent = frame
+	local benefit = text("Benefit", "", 14, {
+		Size = UDim2.new(1, -112, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		TextColor3 = UI.good,
+	})
+	benefit.Parent = detail
+	local goalButton = button("Goal", {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, 0, 0, 0),
+		Size = UDim2.fromOffset(104, 32),
+		Text = "",
+		TextSize = textSize(14),
+		BackgroundColor3 = UI.barBack,
+		TextColor3 = UI.text,
+	})
+	goalButton.Parent = detail
+	goalButton.Activated:Connect(function()
+		Remotes.get("SetGoal"):FireServer(track)
+	end)
+	local goalStroke = Instance.new("UIStroke")
+	goalStroke.Name = "GoalOutline"
+	goalStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	goalStroke.Color = UI.coins
+	goalStroke.Thickness = 2
+	goalStroke.Enabled = false
+	goalStroke.Parent = frame
+
+	local row: Row = {
+		title = title,
+		effect = effect,
+		benefit = benefit,
+		goalButton = goalButton,
+		goalStroke = goalStroke,
+		buy = buy,
+		forkButtons = {},
+		forkHint = nil,
+		forkLine = nil,
+	}
 
 	local forks = FORKS[track]
 	if forks then
@@ -148,14 +200,14 @@ local function buildRow(track: string, order: number, parent: Instance): Row
 			"ForkHint",
 			`At level {U.forkLevel}, choose: {LoopText.forkName(forks[1])} or {LoopText.forkName(forks[2])}`,
 			14,
-			{ LayoutOrder = 2, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextTransparency = 0.25 }
+			{ LayoutOrder = 3, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextTransparency = 0.25 }
 		)
 		hint.Parent = frame
 		row.forkHint = hint
 
 		local line = Instance.new("Frame")
 		line.Name = "Forks"
-		line.LayoutOrder = 3
+		line.LayoutOrder = 4
 		line.BackgroundTransparency = 1
 		line.Size = UDim2.new(1, 0, 0, 0)
 		line.AutomaticSize = Enum.AutomaticSize.Y
@@ -190,24 +242,53 @@ local function buildRow(track: string, order: number, parent: Instance): Row
 	return row
 end
 
+-- The deepest band the player has mined in (1 for a new player).
+local function deepestBand(): number
+	local deepest = player:GetAttribute("Deepest")
+	local z = if type(deepest) == "number" then math.clamp(math.floor(deepest), 0, Config.Grid.depth - 1) else 0
+	return WorldGen.bandIndexAt(z, Config)
+end
+
 local function refresh()
 	local coins = player:GetAttribute("Coins") or 0
 	coinsLabel.Text = `Coins {coins}`
 
+	local levels: { [string]: number } = {}
+	for _, track in U.tracks do
+		levels[track] = player:GetAttribute(`Up_{track}`) or 1
+	end
+	local pinned = player:GetAttribute("Goal")
+	local goal = Upgrades.nextGoal(levels, if type(pinned) == "string" then pinned else nil, Config)
+	local band = deepestBand()
+
 	for _, track in U.tracks do
 		local row = rows[track]
-		local level = player:GetAttribute(`Up_{track}`) or 1
+		local level = levels[track]
 		row.title.Text = `{track}  ·  level {level}/{U.maxLevel}`
 		local cost = Upgrades.costToNext(level, Config)
+		row.goalStroke.Enabled = goal == track
 		if cost == nil then
 			row.effect.Text = Upgrades.effectText(track, level, Config)
+			row.benefit.Text = "Top level"
+			row.goalButton.Visible = false
 			row.buy.Text = "Max"
 			row.buy.BackgroundColor3 = UI.barBack
 			row.buy.TextColor3 = UI.text
 		else
 			row.effect.Text = `{Upgrades.effectText(track, level, Config)}  →  {Upgrades.effectText(track, level + 1, Config)}`
+			local fork = player:GetAttribute(`Fork_{track}`)
+			row.benefit.Text = Upgrades.benefitText(track, level, Config, {
+				fork = if type(fork) == "string" then fork else nil,
+				deepestBand = band,
+				packCapacity = player:GetAttribute("PackCapacity"),
+			})
+			local isPinned = pinned == track
+			row.goalButton.Visible = true
+			row.goalButton.Text = LoopText.goalButton(isPinned)
+			row.goalButton.BackgroundColor3 = if isPinned then UI.coins else UI.barBack
+			row.goalButton.TextColor3 = if isPinned then DARK_TEXT else UI.text
 			local affordable = coins >= cost
-			row.buy.Text = `Buy  {cost}`
+			row.buy.Text = if affordable then `Buy  {cost}` else `Buy  {cost}\n{cost - coins} more`
 			row.buy.BackgroundColor3 = if affordable then UI.good else UI.barBack
 			row.buy.TextColor3 = if affordable then DARK_TEXT else UI.text
 		end
@@ -345,7 +426,7 @@ end
 
 function WorkbenchController.start()
 	build()
-	local watched = { "Coins", "HeaterStock", "HeatersPlaced" }
+	local watched = { "Coins", "HeaterStock", "HeatersPlaced", "Goal", "Deepest", "PackCapacity" }
 	for _, track in U.tracks do
 		table.insert(watched, `Up_{track}`)
 		table.insert(watched, `Fork_{track}`)

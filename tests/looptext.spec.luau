@@ -191,4 +191,23 @@ tests["someone else's heater says whose it is"] = function()
 	expect.equal(LoopText.heaterNotYours("Sam"), "This is Sam's heater.")
 end
 
+tests["the goal line shows what you're saving for"] = function()
+	expect.equal(LoopText.goalLine("Coat", 2, 32, 50), "Next: Coat level 2 · 32/50")
+	expect.equal(LoopText.goalLine("Coat", 2, 60, 50), "Next: Coat level 2 · ready to buy")
+	expect.equal(LoopText.goalLine(nil, 0, 0, 0), "Every upgrade bought!")
+end
+
+tests["after a sale, how close the goal is"] = function()
+	expect.equal(LoopText.goalAfterSale("Pick", 3, 132, 150), "18 more coins for Pick level 3.")
+	expect.equal(LoopText.goalAfterSale("Pick", 3, 150, 150), "You can buy Pick level 3 at your Workbench!")
+	expect.equal(LoopText.goalAfterSale(nil, 0, 10, 0), nil)
+end
+
+tests["setting and clearing a goal"] = function()
+	expect.equal(LoopText.goalSet("Pack", 2), "Goal set: Pack level 2.")
+	expect.equal(LoopText.goalCleared(), "Goal cleared. Showing the cheapest upgrade.")
+	expect.equal(LoopText.goalButton(true), "Your goal")
+	expect.equal(LoopText.goalButton(false), "Set as goal")
+end
+
 return tests

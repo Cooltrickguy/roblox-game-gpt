@@ -4,6 +4,7 @@
 
 local Config = require("../src/shared/Config")
 local Upgrades = require("../src/shared/Logic/Upgrades")
+local Mining = require("../src/shared/Logic/Mining")
 local expect = require("./expect")
 
 local tests = {}
@@ -76,11 +77,107 @@ tests["Forge levels smelt faster and hold more"] = function()
 end
 
 tests["each level's effect reads as a short line"] = function()
-	expect.equal(Upgrades.effectText("Pick", 2, Config), "Damage 2.25")
+	expect.equal(Upgrades.effectText("Pick", 2, Config), "Damage 2.5")
 	expect.equal(Upgrades.effectText("Pack", 3, Config), "Holds 45 ore")
 	expect.equal(Upgrades.effectText("Coat", 1, Config), "Normal cold")
 	expect.equal(Upgrades.effectText("Coat", 3, Config), "Cold drains 24% slower")
 	expect.equal(Upgrades.effectText("Forge", 2, Config), "1.6s per ore, holds 60")
+end
+
+-- Progression pass: every purchase should visibly help, and say how.
+
+tests["swings per band match the mining rules"] = function()
+	local ore = Config.Cells.Glimmerite
+	for level = 1, Config.Upgrades.maxLevel do
+		for _, fork in { "", "IceBreaker" } do
+			local bands = Upgrades.swingsByBand(level, fork, Config)
+			expect.equal(#bands, #Config.Bands, "one entry per band")
+			for i, band in Config.Bands do
+				local damage = Upgrades.pickDamage(level, fork, band.hardness, Config)
+				expect.equal(bands[i].name, band.name, "band name")
+				expect.equal(bands[i].ice, Mining.hitsFor(band.cell, band.fromZ, damage, false, Config), `ice L{level} {band.name}`)
+				expect.equal(bands[i].ore, Mining.hitsFor(ore, band.fromZ, damage, false, Config), `ore L{level} {band.name}`)
+			end
+		end
+	end
+	local first = Upgrades.swingsByBand(1, nil, Config)
+	expect.equal(first[1].ice, 2, "Snowpack ice at level 1")
+	expect.equal(first[1].ore, 4, "Snowpack ore at level 1")
+end
+
+tests["every Pick level cuts swings in Snowpack or Blue Ice"] = function()
+	for level = 1, Config.Upgrades.maxLevel - 1 do
+		local now = Upgrades.swingsByBand(level, nil, Config)
+		local next = Upgrades.swingsByBand(level + 1, nil, Config)
+		local helps = false
+		for i = 1, 2 do
+			if next[i].ice < now[i].ice or next[i].ore < now[i].ore then
+				helps = true
+			end
+		end
+		expect.truthy(helps, `Pick level {level + 1} helps where newer players mine`)
+	end
+end
+
+tests["the next Pick level says which swings it saves"] = function()
+	expect.equal(
+		Upgrades.benefitText("Pick", 1, Config, { deepestBand = 1 }),
+		"Swings: Snowpack ore 4 → 2 · Blue Ice 4 → 3, ore 6 → 4"
+	)
+	expect.equal(
+		Upgrades.benefitText("Pick", 2, Config, { deepestBand = 1 }),
+		"Swings: Snowpack 2 → 1 · Blue Ice 3 → 2, ore 4 → 3"
+	)
+	-- From the deepest band it shows that band and the one before it.
+	expect.equal(
+		Upgrades.benefitText("Pick", 3, Config, { deepestBand = 3 }),
+		"Swings: Blue Ice ore 3 → 2 · Deep Ice 4 → 2, ore 4 → 3"
+	)
+	-- Nothing changes in Snowpack at level 5, so only Blue Ice shows.
+	expect.equal(Upgrades.benefitText("Pick", 4, Config, { deepestBand = 1 }), "Swings: Blue Ice 2 → 1")
+	-- Ice Breaker counts.
+	expect.equal(
+		Upgrades.benefitText("Pick", 3, Config, { deepestBand = 2, fork = "IceBreaker" }),
+		"Swings: Blue Ice 2 → 1 · Deep Ice 3 → 2, ore 3 → 2"
+	)
+	-- Without context it assumes a new player in Snowpack.
+	expect.equal(Upgrades.benefitText("Pick", 1, Config), Upgrades.benefitText("Pick", 1, Config, { deepestBand = 1 }))
+end
+
+tests["the other tracks say what the next level means in play"] = function()
+	expect.equal(
+		Upgrades.benefitText("Coat", 1, Config, { deepestBand = 1 }),
+		"Full bar lasts: Snowpack 50s → 57s · Blue Ice 32s → 36s"
+	)
+	expect.equal(Upgrades.benefitText("Pack", 1, Config), "Carry 10 more ore each trip")
+	expect.equal(Upgrades.benefitText("Pack", 3, Config, { fork = "BigPack" }), "Carry 30 more ore each trip")
+	expect.equal(Upgrades.benefitText("Forge", 1, Config, { packCapacity = 20 }), "A full pack smelts in 40s → 32s")
+	expect.equal(Upgrades.benefitText("Pick", 5, Config), "", "nothing past max")
+end
+
+tests["the goal is your pinned track, or else the cheapest next level"] = function()
+	local fresh = { Pick = 1, Pack = 1, Coat = 1, Forge = 1 }
+	local track, cost = Upgrades.nextGoal(fresh, nil, Config)
+	expect.equal(track, "Pick", "ties go in goal order")
+	expect.equal(cost, 50, "cost")
+	expect.equal(Upgrades.nextGoal({ Pick = 2, Pack = 1, Coat = 1, Forge = 1 }, nil, Config), "Coat", "Coat next")
+	expect.equal(Upgrades.nextGoal({ Pick = 2, Pack = 1, Coat = 2, Forge = 1 }, "", Config), "Pack", "then Pack")
+	local t2, c2 = Upgrades.nextGoal({ Pick = 2, Pack = 2, Coat = 2, Forge = 2 }, nil, Config)
+	expect.equal(t2, "Pick", "round two")
+	expect.equal(c2, 150, "round two cost")
+	expect.equal(Upgrades.nextGoal(fresh, "Forge", Config), "Forge", "pinned")
+	expect.equal(Upgrades.nextGoal({ Pick = 1, Pack = 1, Coat = 1, Forge = 5 }, "Forge", Config), "Pick", "pinned but maxed")
+	expect.equal(Upgrades.nextGoal(fresh, "Bogus", Config), "Pick", "unknown pin ignored")
+	expect.equal(Upgrades.nextGoal({}, nil, Config), "Pick", "missing levels count as 1")
+	local done, none = Upgrades.nextGoal({ Pick = 5, Pack = 5, Coat = 5, Forge = 5 }, nil, Config)
+	expect.equal(done, nil, "all maxed")
+	expect.equal(none, nil, "no cost")
+end
+
+tests["only real tracks can be a goal"] = function()
+	expect.truthy(Upgrades.isTrack("Coat", Config), "Coat")
+	expect.truthy(not Upgrades.isTrack("Bogus", Config), "Bogus")
+	expect.truthy(not Upgrades.isTrack("", Config), "empty")
 end
 
 return tests

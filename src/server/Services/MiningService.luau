@@ -106,6 +106,7 @@ local function hitBlock(player: Player, claim: ClaimService.Claim, index: number
 	-- A full pack still breaks the block; the ore just isn't collected.
 	local collected = oreId ~= nil and EconomyService.addOre(player, oreId, 1) == 1
 	ClaimService.mineCell(claim, index)
+	UpgradeService.noteDepth(player, z)
 	Remotes.get("BlockBroken"):FireAllClients(position, cellType, collected, player)
 end
 

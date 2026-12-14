@@ -2,12 +2,14 @@
 -- The on-screen HUD. Everything it shows comes from the server, through
 -- player attributes (Coins, PackCount, PackCapacity, Ore_<id>, BarCount,
 -- BarValue, ForgeQueued, ForgeReady, ForgeSecondsLeft, Warmth, WarmZone,
--- WarmthDrain, HeaterSpot, Depth) and the SoldOre, Notify and BlackedOut remotes.
+-- WarmthDrain, HeaterSpot, Depth, Up_<track>, Goal) and the SoldOre, Notify and
+-- BlackedOut remotes.
 --
 --   top left      warmth bar with a line saying where you're warm or how long
 --                 the cold allows, pack meter (turns amber near full, red when
 --                 full), and how much of each ore is in the pack
---   top right     coins (counts up when they change), bars carried, the Forge, depth
+--   top right     coins (counts up when they change), bars carried, the Forge, depth;
+--                 under it, the upgrade you're saving for with a progress bar
 --   top centre    short messages from the server (Notify), newest last
 --   bottom centre a mining hint while a swing can't work; "Pack full" banner
 --   right side   the heater button: places a heater where you stand (shows
@@ -27,6 +29,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Theme = require(ReplicatedStorage.Shared.Theme)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local LoopText = require(ReplicatedStorage.Shared.Logic.LoopText)
+local Upgrades = require(ReplicatedStorage.Shared.Logic.Upgrades)
 local Warmth = require(ReplicatedStorage.Shared.Logic.Warmth)
 
 local HudController = {}
@@ -227,6 +230,29 @@ local function buildGui(): { [string]: any }
 	})
 	depthLabel.Parent = right
 
+	-- Just under the wallet: the next goal. A child of the wallet so it follows
+	-- the wallet's size on every screen.
+	local goal = Instance.new("Frame")
+	goal.Name = "Goal"
+	goal.Position = UDim2.new(0, 0, 1, 6)
+	goal.Size = UDim2.new(1, 0, 0, 38)
+	goal.BackgroundColor3 = UI.panel
+	goal.BackgroundTransparency = UI.panelTransparency
+	goal.BorderSizePixel = 0
+	corner(goal, 8)
+	goal.Parent = right
+	local goalLabel = label("Text", "", {
+		Position = UDim2.new(0.06, 0, 0, 3),
+		Size = UDim2.new(0.88, 0, 0, 20),
+		TextXAlignment = Enum.TextXAlignment.Right,
+	})
+	goalLabel.Parent = goal
+	local goalBar, goalFill = bar("Progress", UI.coins, {
+		Position = UDim2.new(0.06, 0, 0, 26),
+		Size = UDim2.new(0.88, 0, 0, 6),
+	})
+	goalBar.Parent = goal
+
 	-- Bottom centre: pack full, and above it a hint while a swing can't work.
 	local packFull = label("PackFull", LoopText.packFull(), {
 		AnchorPoint = Vector2.new(0.5, 1),
@@ -301,6 +327,8 @@ local function buildGui(): { [string]: any }
 		barsLabel = barsLabel,
 		forgeLabel = forgeLabel,
 		depthLabel = depthLabel,
+		goalLabel = goalLabel,
+		goalFill = goalFill,
 		packFull = packFull,
 		hint = hint,
 		toasts = toasts,
@@ -427,7 +455,7 @@ local function bindHeaterButton(ui: { [string]: any })
 	local heaterButton = Instance.new("TextButton")
 	heaterButton.Name = "HeaterButton"
 	heaterButton.AnchorPoint = Vector2.new(1, 0.5)
-	heaterButton.Position = UDim2.new(1, -12, 0.45, 0)
+	heaterButton.Position = UDim2.new(1, -12, 0.52, 0) -- below the wallet and goal, even on phones
 	heaterButton.Size = UDim2.fromOffset(170, 60)
 	heaterButton.BackgroundColor3 = UI.panel
 	heaterButton.BackgroundTransparency = UI.panelTransparency
@@ -587,6 +615,31 @@ local function bindCoins(ui: { [string]: any })
 	render()
 end
 
+local function bindGoal(ui: { [string]: any })
+	local function update()
+		local levels: { [string]: number } = {}
+		for _, track in Config.Upgrades.tracks do
+			levels[track] = player:GetAttribute(`Up_{track}`) or 1
+		end
+		local pinned = player:GetAttribute("Goal")
+		local track, cost = Upgrades.nextGoal(levels, if type(pinned) == "string" then pinned else nil, Config)
+		local coins = player:GetAttribute("Coins") or 0
+		local nextLevel = if track then levels[track] + 1 else 0
+		ui.goalLabel.Text = LoopText.goalLine(track, nextLevel, coins, cost or 0)
+		local fraction = if track and cost and cost > 0 then math.clamp(coins / cost, 0, 1) else 1
+		ui.goalFill.Size = UDim2.fromScale(fraction, 1)
+		ui.goalFill.BackgroundColor3 = if fraction >= 1 then UI.good else UI.coins
+	end
+	local watched = { "Coins", "Goal" }
+	for _, track in Config.Upgrades.tracks do
+		table.insert(watched, `Up_{track}`)
+	end
+	for _, name in watched do
+		player:GetAttributeChangedSignal(name):Connect(update)
+	end
+	update()
+end
+
 local function bindDepth(ui: { [string]: any })
 	local function update()
 		local depth = player:GetAttribute("Depth")
@@ -723,12 +776,16 @@ local function bindSellTally(ui: { [string]: any })
 			table.insert(lines, `{line.oreId} bar ×{line.count}   {line.subtotal}`)
 		end
 		table.insert(lines, `Total {summary.total}`)
+		local totalAt = #lines
+		if type(summary.goal) == "string" then
+			table.insert(lines, summary.goal)
+		end
 		for i, text in lines do
-			local isTotal = i == #lines and summary.total > 0
+			local isTotal = i == totalAt and summary.total > 0
 			label(`Line{i}`, text, {
 				LayoutOrder = i,
 				Size = UDim2.new(1, 0, 0, 24),
-				TextColor3 = if isTotal then UI.coins else UI.text,
+				TextColor3 = if isTotal then UI.coins elseif i > totalAt then UI.good else UI.text,
 			}).Parent = tally
 		end
 
@@ -752,6 +809,7 @@ function HudController.start()
 	bindBarsAndForge(ui)
 	bindCoins(ui)
 	bindDepth(ui)
+	bindGoal(ui)
 	bindSellTally(ui)
 	bindToasts(ui)
 	bindMarkers()
