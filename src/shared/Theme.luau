@@ -27,6 +27,8 @@ Theme.World = {
 	hearth = { color = Color3.fromRGB(150, 70, 40), material = Enum.Material.SmoothPlastic },
 	hearthLight = Color3.fromRGB(255, 170, 80),
 	spawn = { color = Color3.fromRGB(170, 175, 185), material = Enum.Material.SmoothPlastic },
+	forge = { color = Color3.fromRGB(95, 82, 78), material = Enum.Material.SmoothPlastic },
+	forgeGlow = Color3.fromRGB(255, 140, 60),
 }
 
 -- Screen UI (grey-box: plain panels, readable on a phone).
@@ -42,6 +44,10 @@ Theme.UI = {
 	pack = Color3.fromRGB(205, 120, 75),
 	coins = Color3.fromRGB(255, 215, 90),
 	alert = Color3.fromRGB(255, 120, 90),
+	good = Color3.fromRGB(150, 230, 140),
+	warn = Color3.fromRGB(255, 200, 90),
+	bars = Color3.fromRGB(255, 185, 110),
+	marker = Color3.fromRGB(255, 170, 80),
 	frost = Color3.fromRGB(200, 225, 255),
 	devPanel = Color3.fromRGB(90, 30, 110),
 }

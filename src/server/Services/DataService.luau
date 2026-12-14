@@ -18,7 +18,9 @@ local Config = require(ReplicatedStorage.Shared.Config)
 
 export type PlayerData = {
 	coins: number,
-	pack: { [string]: number },
+	pack: { [string]: number }, -- raw ore carried (limited by pack capacity)
+	bars: { [string]: number }, -- smelted bars carried, ready to sell at the Great Hearth
+	forge: { queue: { [string]: number }, ready: { [string]: number }, progress: number }, -- Logic/Forge
 	seed: number, -- 0 = this player's glacier hasn't been generated yet
 	minedBits: string, -- MinedCodec text for the player's claim
 	dataVersion: number,
@@ -31,6 +33,13 @@ local DataService = {}
 DataService.TEMPLATE = {
 	coins = 0,
 	pack = { Frostcopper = 0, Glimmerite = 0, Emberstone = 0 },
+	-- Added with the Forge. Older saves get these from Reconcile, empty.
+	bars = { Frostcopper = 0, Glimmerite = 0, Emberstone = 0 },
+	forge = {
+		queue = { Frostcopper = 0, Glimmerite = 0, Emberstone = 0 },
+		ready = { Frostcopper = 0, Glimmerite = 0, Emberstone = 0 },
+		progress = 0,
+	},
 	seed = 0,
 	minedBits = "",
 	dataVersion = 1,

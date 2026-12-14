@@ -39,4 +39,14 @@ function ClaimGeometry.campSpawnCFrame(origin: CFrame, config: any): CFrame
 	return CFrame.lookAt(pos, pos + origin.LookVector)
 end
 
+-- Where each camp's Forge stands: on the ground, 4 blocks left of centre and
+-- 3 blocks out from the face, with its mouth (LookVector) turned toward the
+-- middle of the camp so a player at the camp spawn sees the glow.
+local FORGE_OFFSET = Vector3.new(-4, 0, 3) -- in blocks, origin space
+
+function ClaimGeometry.forgeCFrame(origin: CFrame, config: any): CFrame
+	local b = config.Grid.blockSize
+	return origin * CFrame.new(FORGE_OFFSET * b) * CFrame.Angles(0, -math.pi / 2, 0)
+end
+
 return ClaimGeometry

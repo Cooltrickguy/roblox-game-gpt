@@ -97,4 +97,9 @@ tests["ore pickup popups say what you got, or that it was lost"] = function()
 	expect.equal(LoopText.orePickup("Emberstone", false), "Pack full: Emberstone lost")
 end
 
+tests["someone else's Forge points you to your own"] = function()
+	expect.equal(LoopText.forgeNotYours("Sam"), "This is Sam's Forge. Yours is at your own camp.")
+	expect.equal(LoopText.forgeNotYours(nil), "This camp is free. Your Forge is at your own camp.")
+end
+
 return tests

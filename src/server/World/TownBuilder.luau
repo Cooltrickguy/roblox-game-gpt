@@ -1,11 +1,16 @@
 --!strict
 -- Builds the fixed world when the server starts (grey-box for build step 1):
 --
---   Workspace.Town        ground, spawn, the Great Hearth (sell ore), the town warm zone
---   Workspace.ClaimSlots  Slot1..Slot6: rock shell, Ancient Ice, a frozen face, camp warm zone
+--   Workspace.Town        ground, spawn, the Great Hearth (sell bars), the town warm zone
+--   Workspace.ClaimSlots  Slot1..Slot6: rock shell, Ancient Ice, a frozen face, camp warm
+--                         zone, and the camp's Forge (smelts ore into bars)
 --   Workspace.Claims      empty; live blocks of each claim go here
 --
 -- A claim's frozen face stands in for its blocks until a player claims the slot.
+--
+-- With streaming on, far-away parts may not exist on a client, so the folders
+-- carry the positions the HUD's markers need as attributes (folders always
+-- replicate): Town.HearthPosition and ClaimSlots.SlotN.ForgePosition.
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -19,6 +24,8 @@ local TownBuilder = {}
 
 local HEARTH_SIZE = Vector3.new(10, 8, 10)
 local TOWN_WARM_HEIGHT = 60
+local FORGE_SIZE = Vector3.new(10, 8, 8) -- width, height, depth (mouth on the front)
+local SIGN_MAX_DISTANCE = 70
 
 local function makePart(props: { [string]: any }): Part
 	local part = Instance.new("Part")
@@ -105,7 +112,7 @@ local function buildTown(config: any)
 	light.Brightness = 2
 	light.Parent = hearth
 	local prompt = Instance.new("ProximityPrompt")
-	prompt.ActionText = "Sell ore"
+	prompt.ActionText = "Sell bars"
 	prompt.ObjectText = "Great Hearth"
 	prompt.HoldDuration = 0
 	prompt.MaxActivationDistance = 14
@@ -113,6 +120,7 @@ local function buildTown(config: any)
 	prompt.Parent = hearth
 	CollectionService:AddTag(prompt, "SellPrompt")
 	hearth.Parent = town
+	town:SetAttribute("HearthPosition", hearth.Position + Vector3.new(0, HEARTH_SIZE.Y / 2, 0))
 
 	local warmRadius = config.World.ringApothem - 1
 	warmZone("TownWarmZone", {
@@ -120,6 +128,86 @@ local function buildTown(config: any)
 		Size = Vector3.new(TOWN_WARM_HEIGHT, warmRadius * 2, warmRadius * 2),
 		CFrame = uprightCylinderCFrame(Vector3.new(0, TOWN_WARM_HEIGHT / 2, 0)),
 	}).Parent = town
+end
+
+-- The camp Forge: a squat stone oven with a glowing mouth and a chimney.
+-- Its prompt is tagged ForgePrompt (ForgeService hooks it) and carries the
+-- slot number. The sign above it shows whose Forge it is and what it's doing.
+local function buildForge(slot: number, origin: CFrame, folder: Folder, config: any)
+	local base = ClaimGeometry.forgeCFrame(origin, config)
+	local model = Instance.new("Model")
+	model.Name = "Forge"
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+
+	local body = styled(Theme.World.forge, {
+		Name = "Body",
+		Size = FORGE_SIZE,
+		CFrame = base * CFrame.new(0, FORGE_SIZE.Y / 2, 0),
+	})
+	body.Parent = model
+	model.PrimaryPart = body
+
+	local mouth = makePart({
+		Name = "Mouth",
+		Size = Vector3.new(4, 3, 0.4),
+		CFrame = base * CFrame.new(0, 2.5, -FORGE_SIZE.Z / 2 - 0.1),
+		Color = Theme.World.forgeGlow,
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+		CastShadow = false,
+	})
+	local glow = Instance.new("PointLight")
+	glow.Color = Theme.World.forgeGlow
+	glow.Range = 16
+	glow.Brightness = 1.5
+	glow.Parent = mouth
+	mouth.Parent = model
+
+	styled(Theme.World.forge, {
+		Name = "Chimney",
+		Size = Vector3.new(3, 6, 3),
+		CFrame = base * CFrame.new(FORGE_SIZE.X / 2 - 2, FORGE_SIZE.Y + 3, FORGE_SIZE.Z / 2 - 2),
+	}).Parent = model
+
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "ForgePrompt"
+	prompt.ActionText = "Use Forge"
+	prompt.ObjectText = "Forge"
+	prompt.HoldDuration = 0
+	prompt.MaxActivationDistance = 12
+	prompt.RequiresLineOfSight = false
+	prompt:SetAttribute("Slot", slot)
+	prompt.Parent = body
+	CollectionService:AddTag(prompt, "ForgePrompt")
+
+	-- Sized in studs so it shrinks with distance like a real sign.
+	local sign = Instance.new("BillboardGui")
+	sign.Name = "Sign"
+	sign.Size = UDim2.fromScale(10, 3)
+	sign.StudsOffset = Vector3.new(0, FORGE_SIZE.Y / 2 + 3, 0)
+	sign.MaxDistance = SIGN_MAX_DISTANCE
+	sign.LightInfluence = 0
+	sign.Parent = body
+	local rows = {
+		{ name = "Title", top = 0, height = 0.45, font = Enum.Font.GothamBold, text = "Forge" },
+		{ name = "Status", top = 0.45, height = 0.55, font = Enum.Font.Gotham, text = "Free camp" },
+	}
+	for _, row in rows do
+		local label = Instance.new("TextLabel")
+		label.Name = row.name
+		label.Position = UDim2.fromScale(0, row.top)
+		label.Size = UDim2.fromScale(1, row.height)
+		label.BackgroundTransparency = 1
+		label.Font = row.font
+		label.TextScaled = true
+		label.TextColor3 = Theme.UI.text
+		label.TextStrokeTransparency = 0.4
+		label.Text = row.text
+		label.Parent = sign
+	end
+
+	model.Parent = folder
+	folder:SetAttribute("ForgePosition", body.Position + Vector3.new(0, FORGE_SIZE.Y / 2, 0))
 end
 
 local function buildSlot(slot: number, parent: Folder, config: any)
@@ -174,6 +262,7 @@ local function buildSlot(slot: number, parent: Folder, config: any)
 		CFrame = origin * CFrame.new(0, height / 2, (outside - inside) / 2),
 	}).Parent = folder
 
+	buildForge(slot, origin, folder, config)
 	folder.Parent = parent
 end
 
@@ -208,6 +297,19 @@ local function registerChecks(config: any)
 	SelfCheck.add("exactly one sell prompt", function()
 		local count = #CollectionService:GetTagged("SellPrompt")
 		assert(count == 1, `found {count}`)
+	end)
+
+	SelfCheck.add("one Forge prompt per camp", function()
+		local slotsSeen = {}
+		for _, prompt in CollectionService:GetTagged("ForgePrompt") do
+			local slot = prompt:GetAttribute("Slot")
+			assert(type(slot) == "number", `{prompt:GetFullName()} has no Slot`)
+			assert(not slotsSeen[slot], `two Forges for Slot{slot}`)
+			slotsSeen[slot] = true
+		end
+		for slot = 1, config.World.claimCount do
+			assert(slotsSeen[slot], `Slot{slot} has no Forge`)
+		end
 	end)
 
 	SelfCheck.add("seven warm zones", function()

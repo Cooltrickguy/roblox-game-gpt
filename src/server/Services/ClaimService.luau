@@ -5,6 +5,9 @@
 -- rebuilt from their seed and the cells they've already mined; only exposed
 -- blocks (touching air) get parts. Mined cells are written back to their save
 -- before every save, and when they leave the slot is reset for the next player.
+--
+-- Clients learn who owns what from attributes: the player's ClaimSlot, and the
+-- OwnerName on each Workspace.Claims.SlotN folder.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -158,6 +161,7 @@ local function onLoaded(player: Player, data: DataService.PlayerData)
 
 	local folder = Instance.new("Folder")
 	folder.Name = `Slot{slot}`
+	folder:SetAttribute("OwnerName", player.DisplayName)
 	folder.Parent = Workspace.Claims
 
 	local claim: Claim = {
@@ -184,6 +188,7 @@ local function onLoaded(player: Player, data: DataService.PlayerData)
 	if player.Character then
 		onCharacterAdded(player, player.Character)
 	end
+	player:SetAttribute("ClaimSlot", slot)
 end
 
 local function saveMined(player: Player, data: DataService.PlayerData)
@@ -223,6 +228,7 @@ local function onBeforeRelease(player: Player, data: DataService.PlayerData)
 	end
 	claimsByPlayer[player] = nil
 	claimsBySlot[claim.slot] = nil
+	player:SetAttribute("ClaimSlot", nil)
 end
 
 local function countKeys(set: { [number]: any }): number
@@ -253,7 +259,9 @@ local function registerChecks()
 	end
 
 	SelfCheck.add("player has a claim", function(player)
-		claimOf(player)
+		local claim = claimOf(player)
+		assert(player:GetAttribute("ClaimSlot") == claim.slot, "ClaimSlot attribute is wrong")
+		assert(claim.folder:GetAttribute("OwnerName") == player.DisplayName, "OwnerName attribute is wrong")
 	end)
 
 	SelfCheck.add("one part per exposed cell", function(player)

@@ -1,13 +1,21 @@
 --!strict
--- Coins and the ore pack. The server owns both; the HUD reads them from
--- player attributes: Coins, PackCount, PackCapacity.
--- Selling happens at the Great Hearth's prompt (tagged SellPrompt).
+-- Coins, the ore pack, and the bars a player carries. The server owns all of
+-- them; the HUD reads them from player attributes:
+--   Ore_<id>, Bar_<id>   per-ore counts (set first, so they are fresh when a
+--                        count below changes)
+--   BarCount, BarValue   bars carried, and what they sell for
+--   Coins, PackCount, PackCapacity
+--
+-- Ore is smelted into bars at the camp Forge (ForgeService). Bars sell at the
+-- Great Hearth's prompt (tagged SellPrompt), one coin price per bar, the same
+-- price the ore had.
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local LoopText = require(ReplicatedStorage.Shared.Logic.LoopText)
 local Pack = require(ReplicatedStorage.Shared.Logic.Pack)
 local DataService = require(script.Parent.DataService)
 
@@ -17,11 +25,22 @@ local function capacityOf(_player: Player): number
 	return Config.Pack.baseCapacity -- Pack upgrades arrive in build step 2
 end
 
+-- Sends a short message to the player's HUD (see LoopText for the kinds).
+function EconomyService.notify(player: Player, text: string, kind: string)
+	Remotes.get("Notify"):FireClient(player, text, kind)
+end
+
 function EconomyService.refreshAttributes(player: Player)
 	local data = DataService.getData(player)
 	if data == nil then
 		return
 	end
+	for _, oreId in Config.OreOrder do
+		player:SetAttribute(`Ore_{oreId}`, data.pack[oreId] or 0)
+		player:SetAttribute(`Bar_{oreId}`, data.bars[oreId] or 0)
+	end
+	player:SetAttribute("BarValue", Pack.sellSummary(data.bars, Config).total)
+	player:SetAttribute("BarCount", Pack.count(data.bars))
 	player:SetAttribute("Coins", data.coins)
 	player:SetAttribute("PackCount", Pack.count(data.pack))
 	player:SetAttribute("PackCapacity", capacityOf(player))
@@ -40,16 +59,23 @@ function EconomyService.addOre(player: Player, oreId: string, count: number): nu
 	return added
 end
 
--- Sells the whole pack. Always tells the player what happened, even when the
--- pack was empty, so the HUD can say "Nothing to sell yet".
+-- Sells every bar the player carries. With nothing to sell, a Notify says why
+-- (raw ore has to go through the Forge first) instead of a sale.
 function EconomyService.sellAll(player: Player): Pack.SellSummary
 	local data = DataService.getData(player)
 	if data == nil then
 		return { total = 0, lines = {} }
 	end
-	local summary = Pack.sellSummary(data.pack, Config)
+	local summary = Pack.sellSummary(data.bars, Config)
+	if summary.total <= 0 then
+		local text, kind = LoopText.sellHint(Pack.count(data.bars), Pack.count(data.pack))
+		if text then
+			EconomyService.notify(player, text, kind)
+		end
+		return summary
+	end
 	data.coins += summary.total
-	Pack.clear(data.pack)
+	Pack.clear(data.bars)
 	EconomyService.refreshAttributes(player)
 	Remotes.get("SoldOre"):FireClient(player, summary)
 	return summary
@@ -71,7 +97,8 @@ function EconomyService.clearPack(player: Player)
 	end
 end
 
--- Blacking out (or dying in the cold) loses part of each ore. Returns what was lost.
+-- Blacking out (or dying in the cold) loses part of each ore in the pack.
+-- Bars and the Forge are safe. Returns what was lost.
 function EconomyService.applyBlackoutLoss(player: Player): { [string]: number }
 	local data = DataService.getData(player)
 	if data == nil then

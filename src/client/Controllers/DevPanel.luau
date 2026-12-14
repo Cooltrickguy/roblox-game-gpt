@@ -16,6 +16,7 @@ DevPanel.BUTTONS = {
 	{ "Empty pack", "EmptyPack" },
 	{ "+500 coins", "AddCoins" },
 	{ "Warmth 10%", "Warmth10" },
+	{ "Smelt now", "SmeltNow" },
 }
 
 function DevPanel.start()

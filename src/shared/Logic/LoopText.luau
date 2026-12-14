@@ -109,6 +109,14 @@ function LoopText.miningHint(state: string, ownerName: string?): string?
 	return nil
 end
 
+-- Using a Forge that isn't yours. ownerName is nil when the camp is free.
+function LoopText.forgeNotYours(ownerName: string?): string
+	if ownerName then
+		return `This is {ownerName}'s Forge. Yours is at your own camp.`
+	end
+	return "This camp is free. Your Forge is at your own camp."
+end
+
 function LoopText.packFull(): string
 	return "Pack full. Load your Forge at camp."
 end

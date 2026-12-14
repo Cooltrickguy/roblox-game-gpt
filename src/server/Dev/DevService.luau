@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local EconomyService = require(script.Parent.Parent.Services.EconomyService)
+local ForgeService = require(script.Parent.Parent.Services.ForgeService)
 local WarmthService = require(script.Parent.Parent.Services.WarmthService)
 
 local DevService = {}
@@ -27,6 +28,9 @@ local actions: { [string]: (Player) -> () } = {
 	end,
 	Warmth10 = function(player)
 		WarmthService.setWarmth(player, 10)
+	end,
+	SmeltNow = function(player)
+		ForgeService.smeltNow(player)
 	end,
 }
 
