@@ -291,11 +291,12 @@ Starting values; all in Config.
 - **Coins**, **bars carried** (and what they're worth), **what the Forge is
   doing** (smelting, time left, bars ready)
 - **Depth**
+- **Heater button** (right side): places a heater where you stand
 - **Messages** from the server at the top centre (what just happened, what to
   do next), and a one-line **mining hint** while a swing can't work
 - **Markers** in the world over your Forge (pack full, or bars ready) and the
   Great Hearth (bars to sell), hidden once you're close
-- **Build** button
+- **Build** button (for now: the heater button below; augers will join it)
 - **Tutorial hint** (one line, only while the tutorial is active)
 
 All touch targets sized for phones. Exact layout is the builder's call; it
@@ -347,16 +348,23 @@ Hearth**. (Owner's call: ore must be smelted before it sells.)
 
 ### 6.5 Heaters and the thaw
 
-- **Cost:** coins + Emberstone (start: 150 coins + 3 Emberstone).
+- **Cost:** coins + Emberstone **bars** (start: 150 coins + 3 Emberstone
+  bars; owner's call: bars, so the Forge feeds building too).
   **The first heater is free** (tutorial gift).
-- Placed in an empty (mined-out) cell inside **your own** claim that has a
-  solid block or the floor beneath it.
+- **Placing:** the HUD's heater button puts one in the cell you're standing
+  in. It must be an empty (mined-out) cell inside **your own** claim with a
+  solid block or the floor beneath it. The button shows what it will cost
+  (free, carried, or the price); if it can't go there, a message says why.
 - **Warm radius:** a sphere of a few blocks (start: 5).
 - **Thaw:** every block inside a warm radius switches from its ice look to wet
   dark stone with amber light, **and mines faster** (start: 40% fewer hits).
-- Heaters can be picked up and moved for free (no regret).
-- **Limit:** a maximum number of heaters per claim (start: 8) to protect
-  performance.
+- Heaters can be picked up and moved for free (no regret): a heater's "Pick
+  up" prompt returns it to you as a **carried** heater, and the next one you
+  place uses it before anything is bought.
+- **Limit:** a maximum number of heaters per claim (start: 8), placed plus
+  carried, to protect performance.
+- Thawed ice looks like wet dark stone; ore keeps its own colour so you can
+  still see it. Heaters don't block tunnels (you can walk through them).
 - **Wall-face glow:** the outer face of the claim glows amber in front of
   warm areas behind it, so the town sees each operation grow. The technique
   (tinting face blocks, lights behind slightly see-through ice, or similar) is
@@ -379,9 +387,13 @@ Hearth**. (Owner's call: ore must be smelted before it sells.)
 
 ### 6.7 Upgrades (at your Workbench)
 
-Three tracks, five levels each. Levels 4–5 unlock after the Supply Cabin.
-At **level 3** each track forks into a choice of two. Your choice can be
-swapped for free at the Workbench (encourages experimenting).
+Four tracks, five levels each: the three below plus **Forge** (owner's call),
+which smelts faster and holds more: 2 / 1.6 / 1.3 / 1 / 0.75 seconds per ore,
+holding 40 / 60 / 90 / 130 / 180 ore (always two full packs). Levels 4–5 will
+unlock after the Supply Cabin; until the Cabin is built, they're open.
+At **level 3** the Pick, Pack and Coat tracks fork into a choice of two (the
+Forge doesn't fork). Your choice can be swapped for free at the Workbench
+(encourages experimenting).
 
 | Track | Levels | Fork at level 3 (pick one) |
 |---|---|---|
@@ -393,9 +405,21 @@ swapped for free at the Workbench (encourages experimenting).
   nearby hidden ore from the shared world-generation code and draws small
   markers. *Designer's call:* this means a cheater could see ore through walls.
   That's acceptable because there's no player-versus-player competition for ore.
-- Start costs: 50 / 150 / 400 / 1,000 / 2,500 coins (*Config*).
-- The Workbench also has a **Build** tab (heater, auger) that shows costs and
-  limits.
+- Costs: every track starts at level 1; levels 2 / 3 / 4 / 5 cost
+  50 / 150 / 400 / 1,000 coins (*Config*). (The first draft listed five
+  prices for four purchases; 2,500 was dropped.)
+- Effects: Pick damage 1.5 / 2.25 / 3 / 4.5 / 6 per swing; Pack holds
+  20 / 30 / 45 / 65 / 90; Coat drains 12% slower per level.
+  Wide Swing chips the blocks either side of the target; Ice Breaker does 50%
+  more damage in Blue Ice and Deep Ice; Big Pack holds 50% more; Ore Sense
+  shows hidden ore within 3 blocks as glowing dots; Thick Coat drains a
+  further 25% slower; Second Wind refills 30 warmth once per trip.
+- The Workbench opens a screen with one row per track (level, what the next
+  level does, Buy button with the price) and the fork choices. Buying only
+  works at your own Workbench.
+- The Workbench also has a **Build** section (heater now, auger later) that
+  shows costs and limits. Heaters are placed with the HUD button, not from the
+  Workbench, because they go deep in the tunnels.
 - Later, each track can grow into its own camp building (the Pick track at the
   Forge, which now smelts ore (§6.4); an Outfitter; a Workshop) so the upgrade
   tree becomes a camp you can walk around. This version uses one Workbench,
@@ -562,6 +586,8 @@ src/
 
 - Coins; pack contents; bars carried; the Forge (queued ore, ready bars,
   progress on the current ore).
+- Upgrade levels and forks; heaters placed (cells), carried, and whether the
+  free one is used.
 - Upgrade levels and fork choices; unlocks (augers, levels 4–5).
 - Tutorial step; badges awarded (Roblox also tracks badges).
 - Claim seed.

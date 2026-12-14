@@ -7,7 +7,7 @@ head home now.
 
 - Design: [`docs/superpowers/specs/2026-12-11-hearthfront-design.md`](docs/superpowers/specs/2026-12-11-hearthfront-design.md)
 - Current build plan: [`docs/superpowers/plans/2026-12-11-hearthfront-step1-the-loop.md`](docs/superpowers/plans/2026-12-11-hearthfront-step1-the-loop.md)
-- Latest playtest checklist: [`docs/playtest/2026-12-14-loop-and-forge.md`](docs/playtest/2026-12-14-loop-and-forge.md)
+- Playtest checklists: [`docs/playtest/`](docs/playtest/) (newest: the Workbench and heaters)
 
 ## Who does what
 
