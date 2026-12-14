@@ -8,7 +8,8 @@
 -- Other players' Forges and Workbenches keep their plain text.
 --
 -- While you're in town, a marker over your camp shows the way back, and how
--- many upgrades your coins would buy there.
+-- many upgrades your coins would buy there. Out of town, a marker points to
+-- your Supply Cabin once it matters (Logic/Explore.markerKind).
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -16,6 +17,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Explore = require(ReplicatedStorage.Shared.Logic.Explore)
 local LoopText = require(ReplicatedStorage.Shared.Logic.LoopText)
 local Upgrades = require(ReplicatedStorage.Shared.Logic.Upgrades)
 local HudController = require(script.Parent.HudController)
@@ -24,18 +26,27 @@ local HubController = {}
 
 local player = Players.LocalPlayer
 local MARKER_CHECK_SECONDS = 0.25
+local CABIN_MARKER_HIDE_STUDS = 16 -- close enough that the cabin's own sign and prompt take over
 
 local function number(name: string, default: number): number
 	local value = player:GetAttribute(name)
 	return if type(value) == "number" then value else default
 end
 
-local function affordable(): number
+local function levelsNow(): { [string]: number }
 	local levels: { [string]: number } = {}
 	for _, track in Config.Upgrades.tracks do
 		levels[track] = number(`Up_{track}`, 1)
 	end
-	return Upgrades.affordableCount(levels, number("Coins", 0), Config)
+	return levels
+end
+
+local function cabinSearched(): boolean
+	return player:GetAttribute("Cabin") == "searched"
+end
+
+local function affordable(): number
+	return Upgrades.affordableCount(levelsNow(), number("Coins", 0), Config, cabinSearched())
 end
 
 local function isMine(prompt: ProximityPrompt): boolean
@@ -87,7 +98,7 @@ local function bindPrompts()
 			end
 		end)
 	end
-	local watched = { "BarCount", "BarValue", "ClaimSlot", "PackCount", "ForgeQueued", "ForgeReady", "Coins" }
+	local watched = { "BarCount", "BarValue", "ClaimSlot", "PackCount", "ForgeQueued", "ForgeReady", "Coins", "Cabin" }
 	for _, track in Config.Upgrades.tracks do
 		table.insert(watched, `Up_{track}`)
 	end
@@ -97,15 +108,20 @@ local function bindPrompts()
 	refreshAll()
 end
 
-local function campPosition(): Vector3?
+-- A position attribute on your own ClaimSlots.SlotN folder.
+local function slotPosition(name: string): Vector3?
 	local slot = player:GetAttribute("ClaimSlot")
 	local slots = Workspace:FindFirstChild("ClaimSlots")
 	if type(slot) ~= "number" or slots == nil then
 		return nil
 	end
 	local folder = slots:FindFirstChild(`Slot{slot}`)
-	local position = folder and folder:GetAttribute("CampPosition")
+	local position = folder and folder:GetAttribute(name)
 	return if typeof(position) == "Vector3" then position else nil
+end
+
+local function campPosition(): Vector3?
+	return slotPosition("CampPosition")
 end
 
 local function bindCampMarker()
@@ -126,9 +142,51 @@ local function bindCampMarker()
 	end)
 end
 
+local function cabinMarkerText(): string?
+	local state = player:GetAttribute("Cabin")
+	if type(state) ~= "string" or player:GetAttribute("WarmZone") == "Town" then
+		return nil
+	end
+	local pinned = player:GetAttribute("Goal")
+	local _, _, needsCabin =
+		Upgrades.nextGoal(levelsNow(), if type(pinned) == "string" then pinned else nil, Config, cabinSearched())
+	local kind = Explore.markerKind(state, number("Deepest", 0), needsCabin, Config)
+	if kind == "search" then
+		return LoopText.cabinMarker()
+	elseif kind == "find" then
+		return LoopText.cabinFindMarker()
+	end
+	return nil
+end
+
+local function bindCabinMarker()
+	local marker, text, anchor = HudController.makeMarker("Cabin")
+	task.spawn(function()
+		while true do
+			local cabinAt = slotPosition("CabinPosition")
+			local character = player.Character
+			local root = character and character:FindFirstChild("HumanoidRootPart")
+			local label = cabinMarkerText()
+			local far = root == nil
+				or not root:IsA("BasePart")
+				or cabinAt == nil
+				or (root.Position - cabinAt).Magnitude > CABIN_MARKER_HIDE_STUDS
+			if cabinAt and label and far then
+				anchor.WorldPosition = cabinAt
+				text.Text = label
+				marker.Enabled = true
+			else
+				marker.Enabled = false
+			end
+			task.wait(MARKER_CHECK_SECONDS)
+		end
+	end)
+end
+
 function HubController.start()
 	bindPrompts()
 	bindCampMarker()
+	bindCabinMarker()
 end
 
 return HubController

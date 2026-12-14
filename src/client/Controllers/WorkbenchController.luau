@@ -8,10 +8,12 @@
 -- cold allows, ore carried, smelting time), and a Buy button with the price
 -- (or how many more coins you need). "Set as goal" pins the track as the
 -- HUD's goal; the goal's row is outlined. From level 3, Pick, Pack and Coat
--- show their two forks; tap one to choose it (free to swap). A last row
--- explains heaters. Everything shown comes from player attributes (Coins,
--- Up_<track>, Fork_<track>, Goal, Deepest, PackCapacity, HeaterStock,
--- HeatersPlaced); the server checks every purchase.
+-- show their two forks; tap one to choose it (free to swap). Levels 4 and 5
+-- show "Needs cabin" until the Supply Cabin is searched, and a line under the
+-- rows says where the cabin stands. A last row explains heaters. Everything
+-- shown comes from player attributes (Coins, Up_<track>, Fork_<track>, Goal,
+-- Deepest, PackCapacity, HeaterStock, HeatersPlaced, Cabin); the server
+-- checks every purchase.
 --
 -- A level bought flashes its row green (with the upgrade sound, if set). On a
 -- gamepad the screen opens with the first Buy button selected and B closes it.
@@ -58,6 +60,7 @@ type Row = {
 
 local gui: ScreenGui
 local coinsLabel: TextLabel
+local cabinLabel: TextLabel
 local heaterLabel: TextLabel
 local rows: { [string]: Row } = {}
 local shownLevels: { [string]: number } = {}
@@ -294,7 +297,9 @@ local function refresh()
 		levels[track] = player:GetAttribute(`Up_{track}`) or 1
 	end
 	local pinned = player:GetAttribute("Goal")
-	local goal = Upgrades.nextGoal(levels, if type(pinned) == "string" then pinned else nil, Config)
+	local cabin = player:GetAttribute("Cabin")
+	local searched = cabin == "searched"
+	local goal = Upgrades.nextGoal(levels, if type(pinned) == "string" then pinned else nil, Config, searched)
 	local band = deepestBand()
 
 	for _, track in U.tracks do
@@ -323,12 +328,17 @@ local function refresh()
 				packCapacity = player:GetAttribute("PackCapacity"),
 			})
 			local isPinned = pinned == track
-			row.goalButton.Visible = true
+			local locked = Upgrades.isLocked(level, searched, Config)
+			row.goalButton.Visible = not locked -- a level waiting for the Supply Cabin can't be the goal
 			row.goalButton.Text = LoopText.goalButton(isPinned)
 			row.goalButton.BackgroundColor3 = if isPinned then UI.coins else UI.barBack
 			row.goalButton.TextColor3 = if isPinned then DARK_TEXT else UI.text
-			local affordable = coins >= cost
-			row.buy.Text = if affordable then `Buy  {cost}` else `Buy  {cost}\n{cost - coins} more`
+			local affordable = coins >= cost and not locked
+			if locked then
+				row.buy.Text = `{LoopText.lockedButton()}\n{cost}`
+			else
+				row.buy.Text = if affordable then `Buy  {cost}` else `Buy  {cost}\n{cost - coins} more`
+			end
 			row.buy.BackgroundColor3 = if affordable then UI.good else UI.barBack
 			row.buy.TextColor3 = if affordable then DARK_TEXT else UI.text
 		end
@@ -351,6 +361,9 @@ local function refresh()
 			end
 		end
 	end
+
+	cabinLabel.Text = LoopText.cabinStatus(if type(cabin) == "string" then cabin else "frozen", Config.Cabin.minCell[3])
+	cabinLabel.TextColor3 = if searched then UI.good else UI.marker
 
 	local placed = player:GetAttribute("HeatersPlaced") or 0
 	local stock = player:GetAttribute("HeaterStock") or 0
@@ -422,8 +435,14 @@ local function build()
 	for i, track in U.tracks do
 		rows[track] = buildRow(track, i, scroll)
 	end
-	heaterLabel = text("Heaters", "", 14, {
+	cabinLabel = text("Cabin", "", 14, {
 		LayoutOrder = #U.tracks + 1,
+		Size = UDim2.new(1, -8, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+	})
+	cabinLabel.Parent = scroll
+	heaterLabel = text("Heaters", "", 14, {
+		LayoutOrder = #U.tracks + 2,
 		Size = UDim2.new(1, -8, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		TextTransparency = 0.15,
@@ -501,7 +520,7 @@ end
 
 function WorkbenchController.start()
 	build()
-	local watched = { "Coins", "HeaterStock", "HeatersPlaced", "Goal", "Deepest", "PackCapacity" }
+	local watched = { "Coins", "HeaterStock", "HeatersPlaced", "Goal", "Deepest", "PackCapacity", "Cabin" }
 	for _, track in U.tracks do
 		table.insert(watched, `Up_{track}`)
 		table.insert(watched, `Fork_{track}`)

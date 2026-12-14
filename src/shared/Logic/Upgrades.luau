@@ -17,12 +17,23 @@ function Upgrades.costToNext(level: number, config: any): number?
 	return config.Upgrades.costs[level]
 end
 
+-- Whether the next level waits for the Supply Cabin (levels from
+-- Config.Cabin.unlocksFromLevel open once it's searched; Logic/Explore).
+function Upgrades.isLocked(level: number, cabinSearched: boolean, config: any): boolean
+	return Upgrades.costToNext(level, config) ~= nil
+		and level + 1 >= config.Cabin.unlocksFromLevel
+		and not cabinSearched
+end
+
 -- Whether a track at `level` can be bought up with `coins`.
--- Reasons: "max" (already at the top), "coins" (not enough).
-function Upgrades.buyCheck(level: number, coins: number, config: any): (boolean, string?)
+-- Reasons: "max" (already at the top), "cabin" (needs the Supply Cabin),
+-- "coins" (not enough). cabinSearched defaults to true.
+function Upgrades.buyCheck(level: number, coins: number, config: any, cabinSearched: boolean?): (boolean, string?)
 	local cost = Upgrades.costToNext(level, config)
 	if cost == nil then
 		return false, "max"
+	elseif Upgrades.isLocked(level, cabinSearched ~= false, config) then
+		return false, "cabin"
 	elseif coins < cost then
 		return false, "coins"
 	end
@@ -191,34 +202,51 @@ function Upgrades.benefitText(track: string, level: number, config: any, context
 end
 
 -- What to work toward: the pinned track while it can still level up, else the
--- cheapest next level (ties in Config.Upgrades.goalOrder). Returns the track
--- and its cost, or nil when every track is at the top.
-function Upgrades.nextGoal(levels: { [string]: number }, pinned: string?, config: any): (string?, number?)
+-- cheapest next level (ties in Config.Upgrades.goalOrder). Levels waiting for
+-- the Supply Cabin are skipped (cabinSearched defaults to true). Returns the
+-- track and its cost, or nil, plus whether the cabin is all that's left.
+function Upgrades.nextGoal(
+	levels: { [string]: number },
+	pinned: string?,
+	config: any,
+	cabinSearched: boolean?
+): (string?, number?, boolean)
+	local open = cabinSearched ~= false
 	local function levelOf(track: string): number
 		return levels[track] or 1
 	end
+	local function buyable(track: string): number?
+		local level = levelOf(track)
+		if Upgrades.isLocked(level, open, config) then
+			return nil
+		end
+		return Upgrades.costToNext(level, config)
+	end
 	if pinned ~= nil and pinned ~= "" and Upgrades.isTrack(pinned, config) then
-		local cost = Upgrades.costToNext(levelOf(pinned), config)
+		local cost = buyable(pinned)
 		if cost ~= nil then
-			return pinned, cost
+			return pinned, cost, false
 		end
 	end
 	local best: string?, bestCost: number? = nil, nil
+	local anyLocked = false
 	for _, track in config.Upgrades.goalOrder do
-		local cost = Upgrades.costToNext(levelOf(track), config)
+		local cost = buyable(track)
 		if cost ~= nil and (bestCost == nil or cost < bestCost) then
 			best, bestCost = track, cost
 		end
+		anyLocked = anyLocked or Upgrades.isLocked(levelOf(track), open, config)
 	end
-	return best, bestCost
+	return best, bestCost, best == nil and anyLocked
 end
 
 -- How many tracks' next level the coins would buy right now.
-function Upgrades.affordableCount(levels: { [string]: number }, coins: number, config: any): number
+function Upgrades.affordableCount(levels: { [string]: number }, coins: number, config: any, cabinSearched: boolean?): number
 	local count = 0
 	for _, track in config.Upgrades.tracks do
-		local cost = Upgrades.costToNext(levels[track] or 1, config)
-		if cost ~= nil and coins >= cost then
+		local level = levels[track] or 1
+		local cost = Upgrades.costToNext(level, config)
+		if cost ~= nil and coins >= cost and not Upgrades.isLocked(level, cabinSearched ~= false, config) then
 			count += 1
 		end
 	end

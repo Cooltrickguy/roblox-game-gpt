@@ -87,6 +87,7 @@ tests["mining hints explain why a swing won't work"] = function()
 	expect.equal(LoopText.miningHint("notYours", "Sam"), "This is Sam's claim. Mine in your own.")
 	expect.equal(LoopText.miningHint("fullOre"), "Pack full. This ore will be lost.")
 	expect.equal(LoopText.miningHint("ok"), nil)
+	expect.equal(LoopText.miningHint("cabin"), "That's the Supply Cabin. It can't be mined.")
 end
 
 tests["the pack-full banner sends you to the Forge"] = function()
@@ -247,6 +248,33 @@ tests["the Great Hearth's board explains the loop"] = function()
 	expect.equal(lines[2], "2. Smelt it at your camp's Forge")
 	expect.equal(lines[3], "3. Sell bars here")
 	expect.equal(lines[4], "4. Upgrade at your camp's Workbench")
+end
+
+tests["Supply Cabin messages"] = function()
+	expect.equal(
+		LoopText.upgradeRefused("cabin", 0),
+		"Levels 4 and 5 unlock at the Supply Cabin. Thaw it with a heater, then search it."
+	)
+	expect.equal(LoopText.cabinGoal(20), "Next: thaw the Supply Cabin (depth 20)")
+	expect.equal(LoopText.cabinSign("frozen"), "Supply Cabin\nFrozen. Place a heater nearby to thaw it.")
+	expect.equal(LoopText.cabinSign("thawed"), "Supply Cabin\nThawed! Search it.")
+	expect.equal(LoopText.cabinSign("searched"), "Supply Cabin\nSearched")
+	expect.equal(LoopText.cabinThawed(), "The Supply Cabin is thawing! Go and search it.")
+	expect.equal(LoopText.cabinSearched(250), "You searched the Supply Cabin: +250 coins. Upgrade levels 4 and 5 are open!")
+	expect.equal(LoopText.cabinMarker(), "Search the cabin")
+	expect.equal(LoopText.lockedButton(), "Needs cabin")
+	expect.equal(LoopText.cabinStatus("frozen", 20), "Supply Cabin (depth 20): frozen. Thaw it with a heater, then search it to open levels 4 and 5.")
+	expect.equal(LoopText.cabinStatus("thawed", 20), "Supply Cabin (depth 20): thawed. Search it to open levels 4 and 5.")
+	expect.equal(LoopText.cabinStatus("searched", 20), "Supply Cabin: searched. Levels 4 and 5 are open.")
+end
+
+tests["depth milestone messages"] = function()
+	expect.equal(LoopText.milestone("Blue Ice", "heater", 0), "You reached Blue Ice! Here's a free heater for the cold ahead.")
+	expect.equal(LoopText.milestone("Deep Ice", "coins", 150), "You reached Deep Ice! +150 coins (you're at the heater limit).")
+	expect.equal(LoopText.cabinFindMarker(), "Supply Cabin")
+	expect.equal(LoopText.cabinGoal(20, "thawed"), "Next: search the Supply Cabin (depth 20)")
+	expect.equal(LoopText.cabinGoal(20, "frozen"), "Next: thaw the Supply Cabin (depth 20)")
+	expect.equal(LoopText.cabinNotYours("Sam"), "This is Sam's Supply Cabin. Yours is in your own claim.")
 end
 
 return tests

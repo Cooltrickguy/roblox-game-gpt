@@ -37,6 +37,7 @@ local OUTLINE_COLOR = {
 	fullOre = Theme.UI.warn,
 	tooFar = Theme.UI.alert,
 	notYours = Theme.UI.alert,
+	cabin = Theme.UI.alert,
 }
 
 -- Current input state.
@@ -85,7 +86,7 @@ local function ownerNameOf(slot: number): string?
 	return if type(name) == "string" then name else nil
 end
 
--- "ok", "tooFar", "notYours" or "fullOre" (see Mining.aimState).
+-- "ok", "tooFar", "notYours", "cabin" or "fullOre" (see Mining.aimState).
 local function aimStateOf(target: BasePart): string
 	local root = rootPart()
 	local count = player:GetAttribute("PackCount") or 0
@@ -98,6 +99,7 @@ local function aimStateOf(target: BasePart): string
 		mySlot = if type(mySlot) == "number" then mySlot else nil,
 		isOre = Mining.oreOf(target:GetAttribute("CellType") or 0, Config) ~= nil,
 		packFull = capacity > 0 and count >= capacity,
+		unbreakable = target:GetAttribute("CellType") == Config.Cells.Cabin,
 	})
 end
 

@@ -79,9 +79,11 @@ function EconomyService.sellAll(player: Player): Pack.SellSummary
 	Pack.clear(data.bars)
 	EconomyService.refreshAttributes(player)
 	-- The tally ends with how close the goal is now.
-	local track, cost, nextLevel = UpgradeService.goalOf(player)
+	local track, cost, nextLevel, needsCabin = UpgradeService.goalOf(player)
 	local message = table.clone(summary) :: any
-	message.goal = LoopText.goalAfterSale(track, nextLevel, data.coins, cost)
+	message.goal = if needsCabin
+		then LoopText.cabinGoal(Config.Cabin.minCell[3], data.cabin)
+		else LoopText.goalAfterSale(track, nextLevel, data.coins, cost)
 	Remotes.get("SoldOre"):FireClient(player, message)
 	return summary
 end

@@ -31,6 +31,18 @@ end
 
 -- Never returns Air: mined cells are tracked separately.
 function WorldGen.cellType(seed: number, x: number, y: number, z: number, config: any): number
+	local cabin = config.Cabin
+	if
+		cabin
+		and x >= cabin.minCell[1]
+		and x <= cabin.maxCell[1]
+		and y >= cabin.minCell[2]
+		and y <= cabin.maxCell[2]
+		and z >= cabin.minCell[3]
+		and z <= cabin.maxCell[3]
+	then
+		return config.Cells.Cabin -- the Supply Cabin (Logic/Explore)
+	end
 	if isTutorialOre(x, y, z, config) then
 		return config.Cells.Frostcopper
 	end

@@ -8,6 +8,10 @@
 --
 -- Clients learn who owns what from attributes: the player's ClaimSlot, and the
 -- OwnerName on each Workspace.Claims.SlotN folder.
+--
+-- The Supply Cabin's cells (Logic/Explore) are never mined: an older save that
+-- dug through them gets them back. Exposed cabin cells get wooden blocks that
+-- look thawed once the cabin is open (ExploreService sets cabinOpen).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,6 +22,7 @@ local Grid = require(ReplicatedStorage.Shared.Logic.Grid)
 local MinedCodec = require(ReplicatedStorage.Shared.Logic.MinedCodec)
 local WorldGen = require(ReplicatedStorage.Shared.Logic.WorldGen)
 local LoopText = require(ReplicatedStorage.Shared.Logic.LoopText)
+local Explore = require(ReplicatedStorage.Shared.Logic.Explore)
 local DataService = require(script.Parent.DataService)
 local ClaimGeometry = require(script.Parent.Parent.World.ClaimGeometry)
 local BlockFactory = require(script.Parent.Parent.World.BlockFactory)
@@ -33,6 +38,7 @@ export type Claim = {
 	folder: Folder,
 	frozenFace: BasePart?,
 	characterConnection: RBXScriptConnection?,
+	cabinOpen: boolean, -- the Supply Cabin is thawed or searched
 }
 
 local ClaimService = {}
@@ -72,7 +78,15 @@ function ClaimService.setGlowCheck(check: (Claim, number) -> boolean)
 	glowCheck = check
 end
 
+local function isCabinCell(index: number): boolean
+	local x, y, z = Grid.coords(DIMS, index)
+	return Explore.isCabinCell(x, y, z, Config)
+end
+
 function ClaimService.isThawed(claim: Claim, index: number): boolean
+	if claim.cabinOpen and isCabinCell(index) then
+		return true
+	end
 	return thawCheck ~= nil and thawCheck(claim, index)
 end
 
@@ -84,6 +98,27 @@ local function makeBlock(claim: Claim, index: number)
 	local thawed = ClaimService.isThawed(claim, index)
 	local glow = ClaimService.isGlowing(claim, index)
 	claim.parts[index] = BlockFactory.make(claim, index, ClaimService.cellTypeAt(claim, index), thawed, glow)
+end
+
+-- Re-colours one exposed block to match its thawed and glowing state.
+function ClaimService.restyleCell(claim: Claim, index: number)
+	local part = claim.parts[index]
+	if part then
+		BlockFactory.restyle(
+			part,
+			ClaimService.cellTypeAt(claim, index),
+			ClaimService.isThawed(claim, index),
+			ClaimService.isGlowing(claim, index)
+		)
+	end
+end
+
+-- Opens (thawed or searched) or closes the Supply Cabin's look.
+function ClaimService.setCabinOpen(claim: Claim, open: boolean)
+	claim.cabinOpen = open
+	for _, index in Explore.cabinCells(DIMS, Config) do
+		ClaimService.restyleCell(claim, index)
+	end
 end
 
 -- Breaks one exposed block and exposes whatever is behind it.
@@ -205,16 +240,22 @@ local function onLoaded(player: Player, data: DataService.PlayerData)
 	folder.Parent = Workspace.Claims
 	setCampSign(slot, player.DisplayName)
 
+	local mined = MinedCodec.decode(data.minedBits, CELL_COUNT)
+	for _, index in Explore.cabinCells(DIMS, Config) do
+		mined[index] = nil -- the cabin is never mined (older saves may have dug through it)
+	end
+
 	local claim: Claim = {
 		slot = slot,
 		owner = player,
 		origin = ClaimGeometry.slotOrigin(slot, Config),
 		seed = data.seed,
-		mined = MinedCodec.decode(data.minedBits, CELL_COUNT),
+		mined = mined,
 		parts = {},
 		folder = folder,
 		frozenFace = frozenFace :: BasePart?,
 		characterConnection = nil,
+		cabinOpen = data.cabin == "thawed" or data.cabin == "searched",
 	}
 	claimsByPlayer[player] = claim
 	claimsBySlot[slot] = claim
@@ -353,6 +394,14 @@ local function registerChecks()
 			if label and label:IsA("TextLabel") then
 				assert(label.Text == LoopText.campSign(player.DisplayName), `sign says {label.Text}`)
 			end
+		end
+	end)
+
+	SelfCheck.add("the Supply Cabin's cells are never mined", function(player)
+		local claim = claimOf(player)
+		for _, index in Explore.cabinCells(DIMS, Config) do
+			assert(not claim.mined[index], `cabin cell {index} is mined`)
+			assert(ClaimService.cellTypeAt(claim, index) == Config.Cells.Cabin, `cabin cell {index} isn't a cabin cell`)
 		end
 	end)
 

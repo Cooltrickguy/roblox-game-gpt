@@ -105,6 +105,8 @@ function LoopText.miningHint(state: string, ownerName: string?): string?
 		return `This is {ownerName or "someone else"}'s claim. Mine in your own.`
 	elseif state == "fullOre" then
 		return "Pack full. This ore will be lost."
+	elseif state == "cabin" then
+		return "That's the Supply Cabin. It can't be mined."
 	end
 	return nil
 end
@@ -161,6 +163,8 @@ function LoopText.upgradeRefused(reason: string, cost: number): string
 		return "Already at the top level."
 	elseif reason == "coins" then
 		return `You need {cost} coins for that.`
+	elseif reason == "cabin" then
+		return "Levels 4 and 5 unlock at the Supply Cabin. Thaw it with a heater, then search it."
 	end
 	return "Use the Workbench at your own camp."
 end
@@ -315,6 +319,70 @@ function LoopText.hearthBoard(): (string, { string })
 			"3. Sell bars here",
 			"4. Upgrade at your camp's Workbench",
 		}
+end
+
+-- Exploring: the Supply Cabin and depth milestones ------------------------------
+
+-- The goal once only the cabin's levels are left. state defaults to "frozen".
+function LoopText.cabinGoal(depth: number, state: string?): string
+	if state == "thawed" then
+		return `Next: search the Supply Cabin (depth {depth})`
+	end
+	return `Next: thaw the Supply Cabin (depth {depth})`
+end
+
+-- The sign floating over the cabin.
+function LoopText.cabinSign(state: string): string
+	if state == "searched" then
+		return "Supply Cabin\nSearched"
+	elseif state == "thawed" then
+		return "Supply Cabin\nThawed! Search it."
+	end
+	return "Supply Cabin\nFrozen. Place a heater nearby to thaw it."
+end
+
+function LoopText.cabinThawed(): string
+	return "The Supply Cabin is thawing! Go and search it."
+end
+
+function LoopText.cabinSearched(coins: number): string
+	return `You searched the Supply Cabin: +{coins} coins. Upgrade levels 4 and 5 are open!`
+end
+
+function LoopText.cabinMarker(): string
+	return "Search the cabin"
+end
+
+-- The HUD marker on a frozen cabin, once it matters (Logic/Explore.markerKind).
+function LoopText.cabinFindMarker(): string
+	return "Supply Cabin"
+end
+
+function LoopText.cabinNotYours(ownerName: string): string
+	return `This is {ownerName}'s Supply Cabin. Yours is in your own claim.`
+end
+
+-- A Workbench Buy button for a level that waits for the cabin.
+function LoopText.lockedButton(): string
+	return "Needs cabin"
+end
+
+-- The Workbench's line about the cabin.
+function LoopText.cabinStatus(state: string, depth: number): string
+	if state == "searched" then
+		return "Supply Cabin: searched. Levels 4 and 5 are open."
+	elseif state == "thawed" then
+		return `Supply Cabin (depth {depth}): thawed. Search it to open levels 4 and 5.`
+	end
+	return `Supply Cabin (depth {depth}): frozen. Thaw it with a heater, then search it to open levels 4 and 5.`
+end
+
+-- The first time you reach a deeper band. reward is "heater" or "coins".
+function LoopText.milestone(bandName: string, reward: string, coins: number): string
+	if reward == "heater" then
+		return `You reached {bandName}! Here's a free heater for the cold ahead.`
+	end
+	return `You reached {bandName}! +{coins} coins (you're at the heater limit).`
 end
 
 -- Goals ------------------------------------------------------------------------

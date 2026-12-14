@@ -427,6 +427,8 @@ local function buildSlot(slot: number, parent: Folder, config: any)
 	buildWorkbench(slot, origin, folder, config)
 	buildCampSign(origin, folder)
 	folder:SetAttribute("CampPosition", ClaimGeometry.campSpawnCFrame(origin, config).Position)
+	-- The Supply Cabin's door, for the HUD marker (the cabin itself is built by ExploreService).
+	folder:SetAttribute("CabinPosition", (ClaimGeometry.cabinFrontCFrame(origin, config) * CFrame.new(0, 4, 0)).Position)
 	folder.Parent = parent
 end
 
@@ -528,6 +530,7 @@ function TownBuilder.build(config: any)
 
 	freshFolder("Claims")
 	freshFolder("Heaters")
+	freshFolder("Cabins")
 	registerChecks(config)
 end
 

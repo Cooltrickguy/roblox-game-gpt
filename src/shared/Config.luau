@@ -27,6 +27,7 @@ Config.Cells = {
 	Frostcopper = 4,
 	Glimmerite = 5,
 	Emberstone = 6,
+	Cabin = 7, -- the Supply Cabin's cells: wooden blocks that can't be mined
 }
 
 Config.OreOrder = { "Frostcopper", "Glimmerite", "Emberstone" } -- display and sell order
@@ -137,6 +138,27 @@ Config.Upgrades = {
 		Coat = { "ThickCoat", "SecondWind" },
 	},
 }
+
+-- The Supply Cabin: a frozen landmark in every claim at the same spot, straight
+-- in from the camp at the end of Snowpack. Its cells (a box, inclusive, in
+-- x, y, z) can't be mined. A heater's warmth reaching it thaws it; searching
+-- it pays rewardCoins and opens upgrade levels unlocksFromLevel and up.
+Config.Cabin = {
+	minCell = { 10, 0, 20 },
+	maxCell = { 13, 2, 22 },
+	rewardCoins = 250,
+	unlocksFromLevel = 4,
+	hintDepth = 10, -- from this depth (or when the goal needs it) the HUD marks the cabin
+	promptReach = 18, -- studs from the cabin's centre: reaches every side
+}
+
+-- The first time you reach each deeper band you get a free heater (carried),
+-- or these coins if you're already at the heater limit.
+Config.Milestones = { limitCoins = 150 }
+
+-- Roblox badge ids. The owner makes the badges in the Creator Hub and pastes
+-- the ids here; 0 means "not made yet" and nothing is awarded.
+Config.Badges = { firstHeater = 0, cabin = 0, blueIce = 0, deepIce = 0 }
 
 -- Placeable heaters. Each warms and thaws a ball of radiusBlocks around it.
 -- The first one is free; picked-up heaters are carried and placed again free.

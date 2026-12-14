@@ -24,6 +24,7 @@ require(Server.Services.HeaterService).start()               -- Phase 2 (heaters
 require(Server.Services.MiningService).start()               -- T10
 require(Server.Services.ForgeService).start()                -- Phase 1 (the Forge)
 require(Server.Services.OreSenseService).start()             -- Phase 2 (Ore Sense fork)
+require(Server.Services.ExploreService).start()              -- Phase 6 (Supply Cabin, depth rewards)
 require(Server.Dev.DevService).start()                       -- T11 (Studio only)
 require(Server.Services.WarmthService).start()               -- T12
 require(Server.Dev.SelfCheck).start()                        -- T8 (runs last, Studio only)

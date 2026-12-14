@@ -30,6 +30,26 @@ function ClaimGeometry.worldToCell(origin: CFrame, position: Vector3, config: an
 	return math.floor(rel.X / b + g.width / 2), math.floor(rel.Y / b), math.floor(-rel.Z / b)
 end
 
+-- The Supply Cabin's front, the side facing the camp (Config.Cabin): the
+-- centre of its bottom edge, with LookVector pointing out toward the camp.
+-- In this CFrame's space the cabin is +Z (behind the front), up to its size.
+function ClaimGeometry.cabinFrontCFrame(origin: CFrame, config: any): CFrame
+	local g, c = config.Grid, config.Cabin
+	local b = g.blockSize
+	local x = ((c.minCell[1] + c.maxCell[1] + 1) / 2 - g.width / 2) * b
+	return origin * CFrame.new(x, c.minCell[2] * b, -c.minCell[3] * b) * CFrame.Angles(0, math.pi, 0)
+end
+
+-- The Supply Cabin's size in studs (width, height, depth).
+function ClaimGeometry.cabinSize(config: any): Vector3
+	local c, b = config.Cabin, config.Grid.blockSize
+	return Vector3.new(
+		(c.maxCell[1] - c.minCell[1] + 1) * b,
+		(c.maxCell[2] - c.minCell[2] + 1) * b,
+		(c.maxCell[3] - c.minCell[3] + 1) * b
+	)
+end
+
 -- Where a player appears at their camp: 2 blocks out from the face, facing the
 -- wall, close enough that the nearest face blocks are within mining reach.
 local CAMP_SPAWN_BLOCKS_OUT = 2

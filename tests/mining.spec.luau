@@ -81,6 +81,24 @@ tests["aim state: ok, too far, not yours, or ore with a full pack"] = function()
 	)
 end
 
+tests["aim state: the Supply Cabin can't be mined"] = function()
+	local function aim(distance, slot)
+		return Mining.aimState({
+			distance = distance,
+			reach = 18,
+			targetSlot = slot,
+			mySlot = 2,
+			isOre = false,
+			packFull = false,
+			unbreakable = true,
+		})
+	end
+	expect.equal(aim(10, 2), "cabin", "close, own claim")
+	expect.equal(aim(25, 2), "cabin", "the cabin hint wins over distance")
+	expect.equal(aim(10, 3), "notYours", "someone else's claim still says so")
+	expect.equal(Mining.hitsFor(Cells.Cabin, 21, 3, false, Config), nil, "no number of hits breaks it")
+end
+
 tests["hitsFor takes a damage value (for upgrades and forks)"] = function()
 	expect.equal(Mining.hitsFor(Cells.BlueIce, 30, 1.5, false, Config), 4, "level 1 damage")
 	expect.equal(Mining.hitsFor(Cells.BlueIce, 30, 4.5, false, Config), 2, "Ice Breaker at level 3")

@@ -30,6 +30,8 @@ export type PlayerData = {
 	freeHeaterUsed: boolean, -- the first heater is free
 	goal: string, -- the Workbench track the player pinned as their goal ("" = suggest one)
 	deepest: number, -- the deepest z the player has mined a block at
+	cabin: string, -- the Supply Cabin: "frozen", "thawed" or "searched" (Logic/Explore)
+	bandsRewarded: number, -- the deepest band (index into Config.Bands) already rewarded
 	dataVersion: number,
 }
 
@@ -58,6 +60,9 @@ DataService.TEMPLATE = {
 	-- Added with the progression pass. Older saves get these from Reconcile.
 	goal = "",
 	deepest = 0,
+	-- Added with the exploration pass. Older saves get these from Reconcile.
+	cabin = "frozen",
+	bandsRewarded = 1,
 	dataVersion = 1,
 }
 

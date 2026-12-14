@@ -15,6 +15,10 @@
 -- track or "") and Deepest (the deepest z mined, which the Workbench uses to
 -- talk about the bands that matter to you).
 --
+-- Levels 4 and 5 wait for the Supply Cabin (ExploreService): until it's
+-- searched they can't be bought or pinned, and the goal skips them. Levels
+-- already bought are kept.
+--
 -- Other services read the effects from here (pick damage, pack capacity, coat,
 -- Forge speed) and can ask to hear about changes with onChanged.
 
@@ -36,6 +40,7 @@ local UpgradeService = {}
 local U = Config.Upgrades
 local FORKS: { [string]: { string } } = U.forks :: any
 local changedCallbacks: { (Player) -> () } = {}
+local depthCallbacks: { (Player) -> () } = {}
 
 local function notify(player: Player, text: string, kind: string)
 	Remotes.get("Notify"):FireClient(player, text, kind)
@@ -84,21 +89,33 @@ function UpgradeService.onChanged(callback: (Player) -> ())
 	table.insert(changedCallbacks, callback)
 end
 
--- The upgrade the player is working toward: track, cost and the level it buys.
-function UpgradeService.goalOf(player: Player): (string?, number, number)
+-- Hears each time the player's deepest depth grows (ExploreService's rewards).
+function UpgradeService.onDepth(callback: (Player) -> ())
+	table.insert(depthCallbacks, callback)
+end
+
+-- Whether the Supply Cabin has been searched, opening levels 4 and 5.
+function UpgradeService.cabinSearched(player: Player): boolean
+	local data = DataService.getData(player)
+	return data ~= nil and data.cabin == "searched"
+end
+
+-- The upgrade the player is working toward: track, cost and the level it buys,
+-- plus whether the Supply Cabin is all that's left (no track then).
+function UpgradeService.goalOf(player: Player): (string?, number, number, boolean)
 	local data = DataService.getData(player)
 	if data == nil then
-		return nil, 0, 0
+		return nil, 0, 0, false
 	end
 	local levels: { [string]: number } = {}
 	for _, track in U.tracks do
 		levels[track] = UpgradeService.levelOf(player, track)
 	end
-	local track, cost = Upgrades.nextGoal(levels, data.goal, Config)
+	local track, cost, needsCabin = Upgrades.nextGoal(levels, data.goal, Config, data.cabin == "searched")
 	if track == nil then
-		return nil, 0, 0
+		return nil, 0, 0, needsCabin
 	end
-	return track, cost or 0, levels[track] + 1
+	return track, cost or 0, levels[track] + 1, false
 end
 
 -- MiningService calls this for each block broken.
@@ -107,6 +124,9 @@ function UpgradeService.noteDepth(player: Player, z: number)
 	if data and z > data.deepest then
 		data.deepest = z
 		player:SetAttribute("Deepest", z)
+		for _, callback in depthCallbacks do
+			task.spawn(callback, player)
+		end
 	end
 end
 
@@ -135,6 +155,12 @@ local function changed(player: Player)
 	end
 end
 
+-- Republishes after something outside the Workbench changes what can be
+-- bought (the Supply Cabin being searched).
+function UpgradeService.refresh(player: Player)
+	changed(player)
+end
+
 -- Whether the player is standing at their own camp's Workbench.
 local function atOwnWorkbench(player: Player): boolean
 	local claim = ClaimService.getClaimOf(player)
@@ -158,7 +184,7 @@ function UpgradeService.buy(player: Player, track: any)
 		return
 	end
 	local level = UpgradeService.levelOf(player, track)
-	local ok, reason = Upgrades.buyCheck(level, data.coins, Config)
+	local ok, reason = Upgrades.buyCheck(level, data.coins, Config, data.cabin == "searched")
 	if not ok then
 		notify(player, LoopText.upgradeRefused(reason or "", Upgrades.costToNext(level, Config) or 0), "warn")
 		return
@@ -200,6 +226,9 @@ function UpgradeService.setGoal(player: Player, track: any)
 	if data.goal == track then
 		data.goal = ""
 		notify(player, LoopText.goalCleared(), "info")
+	elseif Upgrades.isLocked(level, data.cabin == "searched", Config) then
+		notify(player, LoopText.upgradeRefused("cabin", 0), "info")
+		return
 	elseif Upgrades.costToNext(level, Config) ~= nil then
 		data.goal = track
 		notify(player, LoopText.goalSet(track, level + 1), "info")

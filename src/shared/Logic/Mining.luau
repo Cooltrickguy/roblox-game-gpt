@@ -34,16 +34,20 @@ export type Aim = {
 	mySlot: number?, -- the player's own claim (nil before they have one)
 	isOre: boolean,
 	packFull: boolean,
+	unbreakable: boolean?, -- the Supply Cabin
 }
 
 -- What a swing at the aimed block would do:
 --   "ok"        mine it
 --   "notYours"  it's in another claim: don't swing
+--   "cabin"     it's the Supply Cabin, which can't be mined: don't swing
 --   "tooFar"    out of reach: don't swing
 --   "fullOre"   it's ore but the pack is full: swing, but the ore is lost
 function Mining.aimState(aim: Aim): string
 	if aim.mySlot == nil or aim.targetSlot ~= aim.mySlot then
 		return "notYours"
+	elseif aim.unbreakable then
+		return "cabin"
 	elseif aim.distance > aim.reach then
 		return "tooFar"
 	elseif aim.isOre and aim.packFull then
@@ -53,8 +57,8 @@ function Mining.aimState(aim: Aim): string
 end
 
 function Mining.hardnessOf(cellType: number, z: number, config: any): number?
-	if cellType == config.Cells.Air then
-		return nil
+	if cellType == config.Cells.Air or cellType == config.Cells.Cabin then
+		return nil -- nothing to break, or the unbreakable Supply Cabin
 	end
 	local hardness = bandAt(z, config).hardness
 	local oreId = Mining.oreOf(cellType, config)

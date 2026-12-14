@@ -660,15 +660,24 @@ local function bindGoal(ui: { [string]: any })
 			levels[track] = player:GetAttribute(`Up_{track}`) or 1
 		end
 		local pinned = player:GetAttribute("Goal")
-		local track, cost = Upgrades.nextGoal(levels, if type(pinned) == "string" then pinned else nil, Config)
+		local cabin = player:GetAttribute("Cabin")
+		local track, cost, needsCabin =
+			Upgrades.nextGoal(levels, if type(pinned) == "string" then pinned else nil, Config, cabin == "searched")
 		local coins = player:GetAttribute("Coins") or 0
 		local nextLevel = if track then levels[track] + 1 else 0
-		ui.goalLabel.Text = LoopText.goalLine(track, nextLevel, coins, cost or 0)
 		local fraction = if track and cost and cost > 0 then math.clamp(coins / cost, 0, 1) else 1
+		if needsCabin then
+			-- Only the cabin's levels are left: the bar fills as you dig toward it.
+			local depth = Config.Cabin.minCell[3]
+			ui.goalLabel.Text = LoopText.cabinGoal(depth, if type(cabin) == "string" then cabin else nil)
+			fraction = if cabin == "thawed" then 1 else math.clamp((player:GetAttribute("Deepest") or 0) / depth, 0, 1)
+		else
+			ui.goalLabel.Text = LoopText.goalLine(track, nextLevel, coins, cost or 0)
+		end
 		ui.goalFill.Size = UDim2.fromScale(fraction, 1)
 		ui.goalFill.BackgroundColor3 = if fraction >= 1 then UI.good else UI.coins
 	end
-	local watched = { "Coins", "Goal" }
+	local watched = { "Coins", "Goal", "Cabin", "Deepest" }
 	for _, track in Config.Upgrades.tracks do
 		table.insert(watched, `Up_{track}`)
 	end

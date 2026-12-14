@@ -16,6 +16,7 @@ Theme.Cells = {
 	[4] = { color = Color3.fromRGB(205, 120, 75), material = Enum.Material.SmoothPlastic }, -- Frostcopper
 	[5] = { color = Color3.fromRGB(165, 115, 225), material = Enum.Material.SmoothPlastic }, -- Glimmerite
 	[6] = { color = Color3.fromRGB(235, 70, 45), material = Enum.Material.SmoothPlastic }, -- Emberstone
+	[7] = { color = Color3.fromRGB(175, 195, 215), material = Enum.Material.WoodPlanks }, -- Supply Cabin, frozen
 }
 
 -- The town and the fixed parts of each claim (grey-box).
@@ -38,6 +39,10 @@ Theme.World = {
 	-- The outer face in front of a heater, however deep: a warm glow the town can see.
 	faceGlow = { color = Color3.fromRGB(180, 100, 52), material = Enum.Material.Neon },
 	oreSense = 0.35, -- transparency of the Ore Sense glow markers
+	-- The Supply Cabin once a heater thaws it: warm wood, a door and a lamp.
+	cabinThawed = { color = Color3.fromRGB(140, 95, 60), material = Enum.Material.WoodPlanks },
+	cabinDoor = { color = Color3.fromRGB(85, 55, 35), material = Enum.Material.WoodPlanks },
+	cabinLamp = Color3.fromRGB(255, 180, 100),
 	-- The hub: packed paths from the Great Hearth to each camp, and wooden signs.
 	path = { color = Color3.fromRGB(165, 145, 120), material = Enum.Material.Slate },
 	sign = { color = Color3.fromRGB(150, 105, 70), material = Enum.Material.WoodPlanks },

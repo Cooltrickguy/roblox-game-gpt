@@ -30,7 +30,6 @@ local DataService = require(script.Parent.DataService)
 local ClaimService = require(script.Parent.ClaimService)
 local EconomyService = require(script.Parent.EconomyService)
 local ClaimGeometry = require(script.Parent.Parent.World.ClaimGeometry)
-local BlockFactory = require(script.Parent.Parent.World.BlockFactory)
 local SelfCheck = require(script.Parent.Parent.Dev.SelfCheck)
 
 local HeaterService = {}
@@ -46,6 +45,7 @@ local SPOT_SECONDS = 0.3
 
 local modelsBySlot: { [number]: { [number]: Model } } = {}
 local slotOf: { [Player]: number } = {}
+local placedCallbacks: { (Player, number, string) -> () } = {}
 
 local function notify(player: Player, text: string, kind: string)
 	Remotes.get("Notify"):FireClient(player, text, kind)
@@ -65,10 +65,7 @@ local function isGlowing(claim: ClaimService.Claim, index: number): boolean
 end
 
 local function restyle(claim: ClaimService.Claim, cell: number)
-	local part = claim.parts[cell]
-	if part then
-		BlockFactory.restyle(part, ClaimService.cellTypeAt(claim, cell), isThawed(claim, cell), isGlowing(claim, cell))
-	end
+	ClaimService.restyleCell(claim, cell) -- through ClaimService, so an open Supply Cabin stays warm
 end
 
 -- Re-colours the exposed blocks around a heater that was placed or picked up,
@@ -263,6 +260,24 @@ function HeaterService.place(player: Player)
 	EconomyService.refreshAttributes(player)
 	publish(player)
 	notify(player, LoopText.heaterPlaced(payment or "buy"), "good")
+	for _, callback in placedCallbacks do
+		task.spawn(callback, player, index, payment or "buy")
+	end
+end
+
+-- Hears about each heater placed: (player, cell, payment).
+function HeaterService.onPlaced(callback: (Player, number, string) -> ())
+	table.insert(placedCallbacks, callback)
+end
+
+-- A free heater for the player's stock (a depth reward). The caller checks
+-- the limit first (Logic/Explore.milestoneReward).
+function HeaterService.giveHeater(player: Player)
+	local data = DataService.getData(player)
+	if data then
+		data.heaterStock += 1
+		publish(player)
+	end
 end
 
 function HeaterService.pickUp(player: Player, slot: number, index: number)

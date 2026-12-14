@@ -1,6 +1,7 @@
 --!strict
 -- Makes the part for one exposed block of a claim. Ice inside a heater's
 -- radius is "thawed": it looks like wet dark stone (ore keeps its colour).
+-- Supply Cabin blocks are frosted wood, and warm wood once thawed.
 -- Ice on the outer face in front of a heater "glows" amber, so the town sees
 -- the warm tunnels behind it.
 
@@ -17,7 +18,9 @@ local ICE_CELLS = { [Config.Cells.Snowpack] = true, [Config.Cells.BlueIce] = tru
 
 -- The colour and material for a cell type, thawed or glowing or neither.
 function BlockFactory.lookOf(cellType: number, thawed: boolean, glow: boolean?): { color: Color3, material: Enum.Material }
-	if ICE_CELLS[cellType] then
+	if cellType == Config.Cells.Cabin then
+		return if thawed then Theme.World.cabinThawed else Theme.Cells[cellType]
+	elseif ICE_CELLS[cellType] then
 		if thawed then
 			return Theme.World.thawed
 		elseif glow then

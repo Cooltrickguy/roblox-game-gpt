@@ -19,6 +19,8 @@ DevPanel.BUTTONS = {
 	{ "Smelt now", "SmeltNow" },
 	{ "+1 heater's cost", "HeaterCost" },
 	{ "All tracks +1", "LevelUp" },
+	{ "Thaw cabin", "ThawCabin" },
+	{ "Refreeze cabin", "ResetExplore" },
 }
 
 function DevPanel.start()

@@ -64,6 +64,10 @@ function MiningService.checkHit(player: Player, slot: any, index: any, now: numb
 	if part == nil then
 		return false, "no exposed block there"
 	end
+	local _, _, z = Grid.coords(DIMS, index)
+	if Mining.hardnessOf(ClaimService.cellTypeAt(claim, index), z, Config) == nil then
+		return false, "that block can't be mined (the Supply Cabin)"
+	end
 	local root = livingRoot(player)
 	if root == nil then
 		return false, "no living character"
@@ -87,7 +91,10 @@ local function hitBlock(player: Player, claim: ClaimService.Claim, index: number
 	local cellType = ClaimService.cellTypeAt(claim, index)
 	local _, _, z = Grid.coords(DIMS, index)
 	local thawed = ClaimService.isThawed(claim, index)
-	local needed = Mining.hitsFor(cellType, z, UpgradeService.pickDamage(player, z), thawed, Config) or 1
+	local needed = Mining.hitsFor(cellType, z, UpgradeService.pickDamage(player, z), thawed, Config)
+	if needed == nil then
+		return -- the Supply Cabin (Wide Swing can reach it from the side)
+	end
 	local hits = (hitsByPart[part] or 0) + 1
 
 	if hits < needed then
@@ -161,6 +168,12 @@ local function registerChecks()
 		expectRejected(MiningService.checkHit(player, otherSlot, face[1], now), "another slot")
 		expectRejected(MiningService.checkHit(player, claim.slot, Grid.index(DIMS, 11, 0, 40), now), "a hidden block")
 		expectRejected(MiningService.checkHit(player, claim.slot, face[#face], now), "the farthest face block")
+		for index in claim.parts do
+			if ClaimService.cellTypeAt(claim, index) == Config.Cells.Cabin then
+				expectRejected(MiningService.checkHit(player, claim.slot, index, now), "a Supply Cabin block")
+				break
+			end
+		end
 
 		-- Pretend a hit was just accepted, try again at the same moment, then undo.
 		local saved = lastAcceptedHit[player]

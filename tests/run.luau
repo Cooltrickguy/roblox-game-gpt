@@ -19,6 +19,7 @@ local specs: { { any } } = {
 	{ "looptext", require("./looptext.spec") },
 	{ "upgrades", require("./upgrades.spec") },
 	{ "heaters", require("./heaters.spec") },
+	{ "explore", require("./explore.spec") },
 }
 
 local failed = 0

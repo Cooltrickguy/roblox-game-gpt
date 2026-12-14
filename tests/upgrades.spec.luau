@@ -188,4 +188,40 @@ tests["counts the upgrades you can afford right now"] = function()
 	expect.equal(Upgrades.affordableCount({}, 50, Config), 4, "missing levels count as 1")
 end
 
+tests["levels 4 and 5 wait for the Supply Cabin"] = function()
+	local ok, reason = Upgrades.buyCheck(3, 999, Config, false)
+	expect.truthy(not ok, "level 4 locked")
+	expect.equal(reason, "cabin", "reason")
+	expect.truthy((Upgrades.buyCheck(3, 999, Config, true)), "open after the cabin")
+	expect.truthy((Upgrades.buyCheck(2, 999, Config, false)), "level 3 never needs it")
+	local _, maxed = Upgrades.buyCheck(5, 999, Config, false)
+	expect.equal(maxed, "max", "max wins")
+	local _, poor = Upgrades.buyCheck(3, 10, Config, false)
+	expect.equal(poor, "cabin", "the cabin is the first thing to fix")
+	expect.truthy(Upgrades.isLocked(3, false, Config), "isLocked")
+	expect.truthy(not Upgrades.isLocked(3, true, Config), "unlocked")
+	expect.truthy(not Upgrades.isLocked(5, false, Config), "nothing above max to lock")
+end
+
+tests["the goal skips locked levels, and says when only the cabin is left"] = function()
+	local levels = { Pick = 3, Pack = 2, Coat = 3, Forge = 3 }
+	local track, cost, needsCabin = Upgrades.nextGoal(levels, nil, Config, false)
+	expect.equal(track, "Pack", "the only open level")
+	expect.equal(cost, 150, "cost")
+	expect.truthy(not needsCabin, "something open")
+	expect.equal(Upgrades.nextGoal(levels, "Pick", Config, false), "Pack", "a locked pin falls back")
+	expect.equal(Upgrades.nextGoal(levels, "Pick", Config, true), "Pick", "the pin once open")
+	local none, noCost, cabin = Upgrades.nextGoal({ Pick = 3, Pack = 3, Coat = 3, Forge = 3 }, nil, Config, false)
+	expect.equal(none, nil, "nothing to buy")
+	expect.equal(noCost, nil, "no cost")
+	expect.truthy(cabin, "needs the cabin")
+	local _, _, done = Upgrades.nextGoal({ Pick = 5, Pack = 5, Coat = 5, Forge = 5 }, nil, Config, false)
+	expect.truthy(not done, "all maxed is not a cabin goal")
+end
+
+tests["locked levels don't count as affordable"] = function()
+	expect.equal(Upgrades.affordableCount({ Pick = 3, Pack = 3, Coat = 2, Forge = 1 }, 999, Config, false), 2, "Coat and Forge")
+	expect.equal(Upgrades.affordableCount({ Pick = 3, Pack = 3, Coat = 2, Forge = 1 }, 999, Config, true), 4, "all four")
+end
+
 return tests
