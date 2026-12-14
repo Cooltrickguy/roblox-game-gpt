@@ -269,6 +269,9 @@ Starting values; all in Config.
 
 - Players use their own Roblox avatar with the default R15 rig (*designer's
   call: avatars matter to Roblox players*). Tunnel and block sizes must suit it.
+  The place file forces R15 (`StarterPlayer.GameSettingsAvatar`), so every
+  avatar can play the custom animations. The blocky miner in the animation
+  previews is only a stand-in to animate on, not a character players get.
 - On phones, a **tap-and-hold without moving** mines; a **drag** still turns the
   camera. The two must never be confused.
 - The pickaxe is always in hand; no tool switching.
