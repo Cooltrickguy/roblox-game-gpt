@@ -1,16 +1,18 @@
 --!strict
 -- The on-screen HUD. Everything it shows comes from the server, through
 -- player attributes (Coins, PackCount, PackCapacity, Ore_<id>, BarCount,
--- BarValue, ForgeQueued, ForgeReady, ForgeSecondsLeft, Warmth, Depth) and the
--- SoldOre, Notify and BlackedOut remotes.
+-- BarValue, ForgeQueued, ForgeReady, ForgeSecondsLeft, Warmth, WarmZone,
+-- WarmthDrain, HeaterSpot, Depth) and the SoldOre, Notify and BlackedOut remotes.
 --
---   top left      warmth bar, pack meter (turns amber near full, red when full),
---                 and how much of each ore is in the pack
+--   top left      warmth bar with a line saying where you're warm or how long
+--                 the cold allows, pack meter (turns amber near full, red when
+--                 full), and how much of each ore is in the pack
 --   top right     coins (counts up when they change), bars carried, the Forge, depth
 --   top centre    short messages from the server (Notify), newest last
 --   bottom centre a mining hint while a swing can't work; "Pack full" banner
 --   right side   the heater button: places a heater where you stand (shows
---                the cost, or that it's free / carried)
+--                the cost, or that it's free / carried; dimmed, with the
+--                reason, where a heater can't go)
 --   middle        sell tally for a few seconds after selling
 --   in the world  markers over your Forge (pack full or bars ready) and the
 --                 Great Hearth (bars to sell)
@@ -25,6 +27,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Theme = require(ReplicatedStorage.Shared.Theme)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local LoopText = require(ReplicatedStorage.Shared.Logic.LoopText)
+local Warmth = require(ReplicatedStorage.Shared.Logic.Warmth)
 
 local HudController = {}
 
@@ -127,11 +130,12 @@ local function buildGui(): { [string]: any }
 	leftLimits.Parent = left
 	left.Parent = gui
 
-	label("WarmthLabel", "Warmth", {
+	local warmthLabel = label("WarmthLabel", "Warmth", {
 		Position = UDim2.fromScale(0.05, 0.04),
 		Size = UDim2.fromScale(0.9, 0.19),
 		TextXAlignment = Enum.TextXAlignment.Left,
-	}).Parent = left
+	})
+	warmthLabel.Parent = left
 	local warmthBar, warmthFill = bar("WarmthBar", UI.warmth, {
 		Position = UDim2.fromScale(0.05, 0.25),
 		Size = UDim2.fromScale(0.9, 0.12),
@@ -288,6 +292,7 @@ local function buildGui(): { [string]: any }
 
 	return {
 		gui = gui,
+		warmthLabel = warmthLabel,
 		warmthFill = warmthFill,
 		packLabel = packLabel,
 		packFill = packFill,
@@ -440,15 +445,21 @@ local function bindHeaterButton(ui: { [string]: any })
 	heaterButton.Parent = ui.gui
 
 	local function update()
+		local spot = player:GetAttribute("HeaterSpot") or ""
 		heaterButton.Text = LoopText.heaterButton(
 			player:GetAttribute("HeaterStock") or 0,
 			player:GetAttribute("FreeHeaterUsed") ~= true,
 			player:GetAttribute("HeatersPlaced") or 0,
-			Config
+			Config,
+			spot
 		)
+		-- Dimmed where a heater can't go; the text says why.
+		local placeable = spot == ""
+		heaterButton.TextTransparency = if placeable then 0 else 0.35
+		stroke.Transparency = if placeable then 0 else 0.6
 		heaterButton.Visible = player:GetAttribute("ClaimSlot") ~= nil
 	end
-	for _, name in { "HeaterStock", "FreeHeaterUsed", "HeatersPlaced", "ClaimSlot" } do
+	for _, name in { "HeaterStock", "FreeHeaterUsed", "HeatersPlaced", "ClaimSlot", "HeaterSpot" } do
 		player:GetAttributeChangedSignal(name):Connect(update)
 	end
 	update()
@@ -644,6 +655,20 @@ local function bindWarmth(ui: { [string]: any })
 	end
 	player:GetAttributeChangedSignal("Warmth"):Connect(update)
 	update()
+
+	-- The line above the bar: where you're warm, or how long the cold allows.
+	local function updateLine()
+		local zone = player:GetAttribute("WarmZone")
+		local kind = if type(zone) == "string" and zone ~= "" then zone else nil
+		local warmth = player:GetAttribute("Warmth") or Config.Warmth.max
+		local timeLeft = Warmth.secondsLeft(warmth, player:GetAttribute("WarmthDrain") or 0)
+		ui.warmthLabel.Text = LoopText.warmthLine(kind, if kind then nil else timeLeft)
+		ui.warmthLabel.TextColor3 = if kind then UI.warmth else UI.frost
+	end
+	for _, name in { "Warmth", "WarmZone", "WarmthDrain" } do
+		player:GetAttributeChangedSignal(name):Connect(updateLine)
+	end
+	updateLine()
 end
 
 local function bindBlackout()

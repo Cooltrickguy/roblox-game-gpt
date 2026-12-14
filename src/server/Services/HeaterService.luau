@@ -9,8 +9,12 @@
 -- (coins + Emberstone bars). Each heater's "Pick up" prompt returns it to the
 -- owner's stock, to place again for free. The rules are in Logic/Heaters.
 --
+-- The outer face glows amber in front of each heater, however deep, so the
+-- town sees every operation grow (Logic/Heaters.faceGlow).
+--
 -- Saved: the heater cells, the carried stock and whether the free one is used.
--- Published for the HUD: HeaterStock, HeatersPlaced, FreeHeaterUsed.
+-- Published for the HUD: HeaterStock, HeatersPlaced, FreeHeaterUsed, and
+-- HeaterSpot: why a heater can't go where the player stands ("" if it can).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -38,6 +42,8 @@ local COST_BARS: { [string]: number } = H.costBars :: any
 
 -- Heater models by slot and cell. slotOf remembers each owner's slot for
 -- release, when the claim is already gone.
+local SPOT_SECONDS = 0.3
+
 local modelsBySlot: { [number]: { [number]: Model } } = {}
 local slotOf: { [Player]: number } = {}
 
@@ -54,13 +60,25 @@ local function isThawed(claim: ClaimService.Claim, index: number): boolean
 	return Heaters.isThawed(DIMS, index, heaterCells(claim), Config)
 end
 
--- Re-colours the exposed blocks around a heater that was placed or picked up.
+local function isGlowing(claim: ClaimService.Claim, index: number): boolean
+	return Heaters.faceGlow(DIMS, index, heaterCells(claim), Config)
+end
+
+local function restyle(claim: ClaimService.Claim, cell: number)
+	local part = claim.parts[cell]
+	if part then
+		BlockFactory.restyle(part, ClaimService.cellTypeAt(claim, cell), isThawed(claim, cell), isGlowing(claim, cell))
+	end
+end
+
+-- Re-colours the exposed blocks around a heater that was placed or picked up,
+-- and the face cells in front of it.
 local function restyleNear(claim: ClaimService.Claim, index: number)
 	for _, cell in Heaters.cellsNear(DIMS, index, Config) do
-		local part = claim.parts[cell]
-		if part then
-			BlockFactory.restyle(part, ClaimService.cellTypeAt(claim, cell), isThawed(claim, cell))
-		end
+		restyle(claim, cell)
+	end
+	for _, cell in Heaters.faceCellsNear(DIMS, index, Config) do
+		restyle(claim, cell)
 	end
 end
 
@@ -184,13 +202,14 @@ local function livingRoot(player: Player): BasePart?
 	return nil
 end
 
--- Places a heater in the cell the player is standing in.
-function HeaterService.place(player: Player)
+-- Whether a heater could go where the player stands. Returns the check's
+-- result (ok, reason, payment) and the cell.
+local function checkSpot(player: Player): (boolean, string?, string?, number?)
 	local data = DataService.getData(player)
 	local claim = ClaimService.getClaimOf(player)
 	local root = livingRoot(player)
 	if data == nil or claim == nil or root == nil then
-		return
+		return false, "notInClaim", nil, nil
 	end
 
 	local index: number? = nil
@@ -212,6 +231,17 @@ function HeaterService.place(player: Player)
 		coins = data.coins,
 		bars = data.bars,
 	}, Config)
+	return ok, reason, payment, index
+end
+
+-- Places a heater in the cell the player is standing in.
+function HeaterService.place(player: Player)
+	local data = DataService.getData(player)
+	local claim = ClaimService.getClaimOf(player)
+	if data == nil or claim == nil then
+		return
+	end
+	local ok, reason, payment, index = checkSpot(player)
 	if not ok or index == nil then
 		notify(player, LoopText.heaterRefused(reason or "notInClaim", Config), "warn")
 		return
@@ -335,8 +365,28 @@ local function registerChecks()
 	end)
 end
 
+-- Keeps HeaterSpot up to date so the button can say why it won't work here.
+local function watchSpots()
+	task.spawn(function()
+		while true do
+			task.wait(SPOT_SECONDS)
+			for player in slotOf do
+				local ok, reason = pcall(function()
+					local fits, why = checkSpot(player)
+					return if fits then "" else why or ""
+				end)
+				if ok then
+					player:SetAttribute("HeaterSpot", reason)
+				end
+			end
+		end
+	end)
+end
+
 function HeaterService.start()
 	ClaimService.setThawCheck(isThawed)
+	ClaimService.setGlowCheck(isGlowing)
+	watchSpots()
 	DataService.onLoaded(onLoaded)
 	DataService.onBeforeRelease(onBeforeRelease)
 	Remotes.get("PlaceHeater").OnServerEvent:Connect(HeaterService.place)

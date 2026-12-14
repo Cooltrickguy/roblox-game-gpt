@@ -80,6 +80,41 @@ function Heaters.isThawed(dims: Dims, index: number, heaters: { number }, config
 	return false
 end
 
+-- Whether a cell on the outer face (z = 0) glows: some heater, however deep,
+-- is within the radius of it across and up (depth ignored). This is how the
+-- town sees each claim's warm tunnels grow.
+function Heaters.faceGlow(dims: Dims, index: number, heaters: { number }, config: any): boolean
+	local x, y, z = coords(dims, index)
+	if z ~= 0 then
+		return false
+	end
+	local r = config.Heaters.radiusBlocks
+	for _, heater in heaters do
+		local hx, hy = coords(dims, heater)
+		local dx, dy = x - hx, y - hy
+		if dx * dx + dy * dy <= r * r then
+			return true
+		end
+	end
+	return false
+end
+
+-- The face cells a heater lights (to re-colour on place/pick up).
+function Heaters.faceCellsNear(dims: Dims, index: number, config: any): { number }
+	local r = config.Heaters.radiusBlocks
+	local cx, cy = coords(dims, index)
+	local cells = {}
+	for y = math.max(0, cy - r), math.min(dims.height - 1, cy + r) do
+		for x = math.max(0, cx - r), math.min(dims.width - 1, cx + r) do
+			local dx, dy = x - cx, y - cy
+			if dx * dx + dy * dy <= r * r then
+				table.insert(cells, x + y * dims.width + 1)
+			end
+		end
+	end
+	return cells
+end
+
 -- Every in-bounds cell within the radius of `index` (to re-colour on place/pick up).
 function Heaters.cellsNear(dims: Dims, index: number, config: any): { number }
 	local r = config.Heaters.radiusBlocks

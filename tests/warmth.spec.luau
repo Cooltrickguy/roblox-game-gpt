@@ -50,4 +50,18 @@ tests["Second Wind refills 30 once, when warmth would hit zero"] = function()
 	expect.equal(used, false)
 end
 
+tests["seconds left in the cold, at the current drain"] = function()
+	expect.equal(Warmth.secondsLeft(60, 2), 30, "60 warmth at 2 a second")
+	expect.equal(Warmth.secondsLeft(10, 4), 2.5)
+	expect.equal(Warmth.secondsLeft(50, 0), nil, "not draining")
+end
+
+tests["the screen mood: warm, or colder the deeper you are"] = function()
+	expect.equal(Warmth.mood("Camp", 3), "warm", "warm zones win")
+	expect.equal(Warmth.mood("Heater", 2), "warm")
+	expect.equal(Warmth.mood(nil, 1), "cold1", "Snowpack")
+	expect.equal(Warmth.mood(nil, 3), "cold3", "Deep Ice")
+	expect.equal(Warmth.mood(nil, nil), "cold1", "cold but not in a claim")
+end
+
 return tests

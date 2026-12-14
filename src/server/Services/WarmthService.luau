@@ -5,6 +5,10 @@
 -- and wake at your camp. With the Second Wind fork, the first time warmth hits
 -- zero on a trip it refills instead; a trip starts again in your camp or town.
 --
+-- Also published, so the HUD can explain the cold: WarmZone (the warm zone's
+-- Kind, or "" in the cold) and WarmthDrain (warmth lost per second right now,
+-- 0 when warm). Dropping into the warning band sends a message once.
+--
 -- The server owns the real value and publishes it as player attributes:
 -- Warmth (0..100) and Depth (z inside a claim, 0 elsewhere).
 
@@ -30,6 +34,7 @@ local FADE_TO_BLACK_SECONDS = 0.4 -- matches the HUD's fade, so the move to camp
 
 local warmthByPlayer: { [Player]: number } = {}
 local secondWindReady: { [Player]: boolean } = {}
+local warned: { [Player]: boolean } = {}
 
 local function inZone(zone: Part, position: Vector3): boolean
 	local rel = zone.CFrame:PointToObjectSpace(position)
@@ -126,7 +131,15 @@ local function tick(dt: number)
 				end
 			end
 			warmthByPlayer[player] = warmth
+			player:SetAttribute("WarmZone", zone or "")
+			player:SetAttribute("WarmthDrain", if zone then 0 else math.floor(drain * 10 + 0.5) / 10)
 			publish(player, if claim then z else 0)
+
+			local warning = Warmth.isWarning(warmth, Config) and zone == nil
+			if warning and not warned[player] then
+				Remotes.get("Notify"):FireClient(player, LoopText.coldWarning(), "warn")
+			end
+			warned[player] = warning
 			if warmth <= 0 then
 				WarmthService.blackout(player)
 			end
@@ -189,6 +202,7 @@ function WarmthService.start()
 	Players.PlayerRemoving:Connect(function(player)
 		warmthByPlayer[player] = nil
 		secondWindReady[player] = nil
+		warned[player] = nil
 	end)
 
 	task.spawn(function()

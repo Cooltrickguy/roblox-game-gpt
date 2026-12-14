@@ -84,4 +84,31 @@ tests["cellsNear lists every in-bounds cell in the radius"] = function()
 	expect.equal(#cells, count)
 end
 
+tests["the outer face glows in front of a heater, however deep it is"] = function()
+	local heater = Grid.index(DIMS, 10, 2, 40)
+	expect.equal(Heaters.faceGlow(DIMS, Grid.index(DIMS, 10, 2, 0), { heater }, Config), true, "straight in front")
+	expect.equal(Heaters.faceGlow(DIMS, Grid.index(DIMS, 13, 6, 0), { heater }, Config), true, "3-4-5 off to the side")
+	expect.equal(Heaters.faceGlow(DIMS, Grid.index(DIMS, 16, 2, 0), { heater }, Config), false, "too far to the side")
+	expect.equal(Heaters.faceGlow(DIMS, Grid.index(DIMS, 10, 2, 1), { heater }, Config), false, "not on the face")
+end
+
+tests["faceCellsNear lists the face cells a heater lights"] = function()
+	local heater = Grid.index(DIMS, 0, 0, 30)
+	local cells = Heaters.faceCellsNear(DIMS, heater, Config)
+	for _, index in cells do
+		local _, _, z = Grid.coords(DIMS, index)
+		expect.equal(z, 0, "on the face")
+		expect.equal(Heaters.faceGlow(DIMS, index, { heater }, Config), true, `cell {index}`)
+	end
+	local count = 0
+	for x = 0, 5 do
+		for y = 0, 5 do
+			if x * x + y * y <= 25 then
+				count += 1
+			end
+		end
+	end
+	expect.equal(#cells, count, "a quarter disc at the corner")
+end
+
 return tests

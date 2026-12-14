@@ -58,20 +58,31 @@ function ClaimService.cellTypeAt(claim: Claim, index: number): number
 	return WorldGen.cellType(claim.seed, x, y, z, Config)
 end
 
--- Set by HeaterService: whether a cell is inside one of the claim's heaters.
+-- Set by HeaterService: whether a cell is inside one of the claim's heaters
+-- (thawed), and whether a face cell glows in front of one.
 local thawCheck: ((Claim, number) -> boolean)? = nil
+local glowCheck: ((Claim, number) -> boolean)? = nil
 
 function ClaimService.setThawCheck(check: (Claim, number) -> boolean)
 	thawCheck = check
+end
+
+function ClaimService.setGlowCheck(check: (Claim, number) -> boolean)
+	glowCheck = check
 end
 
 function ClaimService.isThawed(claim: Claim, index: number): boolean
 	return thawCheck ~= nil and thawCheck(claim, index)
 end
 
+function ClaimService.isGlowing(claim: Claim, index: number): boolean
+	return glowCheck ~= nil and glowCheck(claim, index)
+end
+
 local function makeBlock(claim: Claim, index: number)
 	local thawed = ClaimService.isThawed(claim, index)
-	claim.parts[index] = BlockFactory.make(claim, index, ClaimService.cellTypeAt(claim, index), thawed)
+	local glow = ClaimService.isGlowing(claim, index)
+	claim.parts[index] = BlockFactory.make(claim, index, ClaimService.cellTypeAt(claim, index), thawed, glow)
 end
 
 -- Breaks one exposed block and exposes whatever is behind it.

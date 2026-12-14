@@ -95,7 +95,8 @@ local function hitBlock(player: Player, claim: ClaimService.Claim, index: number
 		local fraction = hits / needed
 		local size = BLOCK * (1 - Config.Mining.crackShrink * fraction)
 		part.Size = Vector3.new(size, size, size)
-		part.Color = BlockFactory.lookOf(cellType, thawed).color:Lerp(WHITE, 0.4 * fraction)
+		local glow = ClaimService.isGlowing(claim, index)
+		part.Color = BlockFactory.lookOf(cellType, thawed, glow).color:Lerp(WHITE, 0.4 * fraction)
 		return
 	end
 

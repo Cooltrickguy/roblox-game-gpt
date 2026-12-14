@@ -162,6 +162,27 @@ tests["the heater button says what placing one costs"] = function()
 	expect.equal(LoopText.heaterButton(0, false, 8, Config), "Heaters 8/8")
 end
 
+tests["the heater button says why it can't place here"] = function()
+	expect.equal(LoopText.heaterButton(0, true, 0, Config, "notInClaim"), "Place heater\nStand in your tunnel")
+	expect.equal(LoopText.heaterButton(1, false, 0, Config, "noSupport"), "Place heater\nNeeds solid ground")
+	expect.equal(LoopText.heaterButton(1, false, 0, Config, "occupied"), "Place heater\nAlready a heater here")
+	expect.equal(LoopText.heaterButton(0, true, 0, Config, ""), "Place heater\nFree", "empty reason: fine here")
+	expect.equal(LoopText.heaterButton(0, false, 3, Config, "cost"), "Place heater\n150 coins + 3 Emberstone bars")
+end
+
+tests["the warmth line says where you're warm, or how long the cold allows"] = function()
+	expect.equal(LoopText.warmthLine("Camp", nil), "Warm: camp")
+	expect.equal(LoopText.warmthLine("Town", nil), "Warm: town")
+	expect.equal(LoopText.warmthLine("Heater", nil), "Warm: heater")
+	expect.equal(LoopText.warmthLine(nil, 24.2), "Cold: 25s left")
+	expect.equal(LoopText.warmthLine(nil, 65), "Cold: 1m 05s left")
+	expect.equal(LoopText.warmthLine(nil, nil), "Cold")
+end
+
+tests["the cold warning sends you somewhere warm"] = function()
+	expect.equal(LoopText.coldWarning(), "Getting cold! Head back to camp or a heater.")
+end
+
 tests["Second Wind says what happened"] = function()
 	expect.equal(LoopText.secondWind(), "Second Wind! Warmth refilled once. Head somewhere warm.")
 end

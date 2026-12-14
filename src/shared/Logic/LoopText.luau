@@ -231,9 +231,25 @@ function LoopText.heaterPickedUp(): string
 	return "Heater picked up. Place it again any time, free."
 end
 
--- The HUD button that places a heater where you stand.
-function LoopText.heaterButton(stock: number, freeAvailable: boolean, placed: number, config: any): string
-	if stock > 0 then
+local SPOT_SHORT = {
+	notInClaim = "Stand in your tunnel",
+	noSupport = "Needs solid ground",
+	occupied = "Already a heater here",
+}
+
+-- The HUD button that places a heater where you stand. spotReason is why it
+-- can't go right here (from Logic/Heaters.placeCheck), or "" / nil if it can.
+function LoopText.heaterButton(
+	stock: number,
+	freeAvailable: boolean,
+	placed: number,
+	config: any,
+	spotReason: string?
+): string
+	local short = spotReason and SPOT_SHORT[spotReason]
+	if short then
+		return `Place heater\n{short}`
+	elseif stock > 0 then
 		return `Place heater\nCarrying {stock}`
 	elseif placed >= config.Heaters.limit then
 		return `Heaters {placed}/{config.Heaters.limit}`
@@ -241,6 +257,22 @@ function LoopText.heaterButton(stock: number, freeAvailable: boolean, placed: nu
 		return "Place heater\nFree"
 	end
 	return `Place heater\n{heaterCost(config)}`
+end
+
+-- Warmth -----------------------------------------------------------------------
+
+-- Under the warmth bar: which warm zone you're in, or how long the cold allows.
+function LoopText.warmthLine(zoneKind: string?, secondsLeft: number?): string
+	if zoneKind ~= nil then
+		return `Warm: {string.lower(zoneKind)}`
+	elseif secondsLeft == nil then
+		return "Cold"
+	end
+	return `Cold: {LoopText.duration(secondsLeft)} left`
+end
+
+function LoopText.coldWarning(): string
+	return "Getting cold! Head back to camp or a heater."
 end
 
 function LoopText.secondWind(): string

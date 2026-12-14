@@ -35,6 +35,8 @@ Theme.World = {
 	heaterGlow = Color3.fromRGB(255, 165, 70),
 	-- Ice inside a heater's radius: wet dark stone. Ore keeps its own colour.
 	thawed = { color = Color3.fromRGB(96, 80, 70), material = Enum.Material.Slate },
+	-- The outer face in front of a heater, however deep: a warm glow the town can see.
+	faceGlow = { color = Color3.fromRGB(180, 100, 52), material = Enum.Material.Neon },
 	oreSense = 0.35, -- transparency of the Ore Sense glow markers
 }
 
@@ -57,6 +59,17 @@ Theme.UI = {
 	marker = Color3.fromRGB(255, 170, 80),
 	frost = Color3.fromRGB(200, 225, 255),
 	devPanel = Color3.fromRGB(90, 30, 110),
+}
+
+-- The screen's mood (client only), by Logic/Warmth.mood: clear and amber when
+-- warm, bluer and foggier the deeper you are in the cold.
+Theme.Mood = {
+	warm = { tint = Color3.fromRGB(255, 238, 220), saturation = 0.05, brightness = 0.02, density = 0.25 },
+	cold1 = { tint = Color3.fromRGB(228, 238, 255), saturation = -0.08, brightness = 0, density = 0.32 },
+	cold2 = { tint = Color3.fromRGB(210, 226, 255), saturation = -0.16, brightness = -0.01, density = 0.4 },
+	cold3 = { tint = Color3.fromRGB(194, 214, 255), saturation = -0.25, brightness = -0.03, density = 0.48 },
+	atmosphereColor = Color3.fromRGB(200, 215, 235),
+	seconds = 1.2, -- how long a change of mood takes
 }
 
 -- Sound ids such as "rbxassetid://123". An empty string means "no sound yet".

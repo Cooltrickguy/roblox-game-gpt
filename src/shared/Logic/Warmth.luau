@@ -26,6 +26,23 @@ function Warmth.secondWind(warmth: number, available: boolean, config: any): (nu
 	return warmth, false
 end
 
+-- How long the current warmth lasts at this drain, or nil when not draining.
+function Warmth.secondsLeft(warmth: number, drainPerSecond: number): number?
+	if drainPerSecond <= 0 then
+		return nil
+	end
+	return warmth / drainPerSecond
+end
+
+-- The screen mood (Theme.Mood key): "warm" in any warm zone, otherwise
+-- "cold1".."cold3" by depth band, colder the deeper you are.
+function Warmth.mood(zoneKind: string?, bandIndex: number?): string
+	if zoneKind ~= nil then
+		return "warm"
+	end
+	return `cold{bandIndex or 1}`
+end
+
 function Warmth.step(current: number, dt: number, isWarm: boolean, drainPerSecond: number, config: any): number
 	local w = config.Warmth
 	local change = if isWarm then w.refillPerSecond * dt else -drainPerSecond * dt
