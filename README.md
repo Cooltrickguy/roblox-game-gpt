@@ -26,6 +26,7 @@ head home now.
 | `src/server` | `ServerScriptService.Server` | `Main` starts the server; `Services/`, `World/`, `Dev/`, `Packages/` |
 | `src/client` | `StarterPlayer.StarterPlayerScripts.Client` | `Main` starts the client; `Controllers/` |
 | `tests` | (not in the game) | Lune tests for `Config` and everything in `Logic/` |
+| `tools/blender` | (not in the game) | Blender scripts for the character rig and animations, run headless (Blender 4.2 LTS) |
 
 The server is the authority on everything that matters: blocks, ore, coins and
 warmth. Clients only send "I hit this block" and draw what the server says.
@@ -37,6 +38,14 @@ lune run tests/run                                    # run every test
 selene --allow-warnings src tests                     # lint (typos, undefined names)
 rojo build default.project.json -o build/Hearthfront.rbxlx   # build the place file
 scripts/upload.sh                                     # test, build, upload a new Saved version
+```
+
+Animation previews (Blender 4.2 LTS, headless):
+
+```bash
+blender -b -P tools/blender/swing_preview.py -- stills OUT   # key poses as images
+blender -b -P tools/blender/swing_preview.py -- video OUT    # all frames (~25 min on 4 cores)
+python3 tools/blender/make_video.py OUT preview.mp4          # stitch and label
 ```
 
 `scripts/upload.sh` reads the experience and place IDs from `scripts/place.env`.
