@@ -425,7 +425,10 @@ Forge doesn't fork). Your choice can be swapped for free at the Workbench
 - Costs: every track starts at level 1; levels 2 / 3 / 4 / 5 cost
   50 / 150 / 400 / 1,000 coins (*Config*). (The first draft listed five
   prices for four purchases; 2,500 was dropped.)
-- Effects: Pick damage 1.5 / 2.25 / 3 / 4.5 / 6 per swing; Pack holds
+- Effects: Pick damage 1.5 / 2.5 / 3 / 5 / 6 per swing (levels 2 and 4 were
+  nudged from 2.25 and 4.5 in the progression pass, owner's call, so every
+  level saves swings in Snowpack or Blue Ice; a block always takes a whole
+  number of swings); Pack holds
   20 / 30 / 45 / 65 / 90; Coat drains 12% slower per level.
   Wide Swing chips the blocks either side of the target; Ice Breaker does 50%
   more damage in Blue Ice and Deep Ice; Big Pack holds 50% more; Ore Sense
@@ -434,6 +437,31 @@ Forge doesn't fork). Your choice can be swapped for free at the Workbench
 - The Workbench opens a screen with one row per track (level, what the next
   level does, Buy button with the price) and the fork choices. Buying only
   works at your own Workbench.
+- **What each purchase means** (progression pass): under the numbers, each
+  row says what the next level changes in play, for the bands that matter to
+  you (the deepest band you've mined in, and the next one):
+  - Pick: swings saved, e.g. "Swings: Snowpack ore 4 → 2 · Blue Ice 4 → 3,
+    ore 6 → 4".
+  - Coat: how long a full warmth bar lasts, e.g. "Full bar lasts: Snowpack
+    50s → 57s · Blue Ice 32s → 36s".
+  - Pack: "Carry 10 more ore each trip". Forge: "A full pack smelts in 40s →
+    32s".
+  Unaffordable Buy buttons also say how many more coins you need.
+- **Your next goal** (progression pass, owner's call): the HUD shows the
+  upgrade you're saving for under the coins, with a progress bar ("Next: Coat
+  level 2 · 32/50", or "ready to buy"). By default it's the cheapest next
+  level; ties go Pick, Coat, Pack, Forge (Coat before Pack because early trips
+  end in the cold before the pack fills). "Set as goal" on a Workbench row pins
+  that track instead (tap again to clear); the goal's row is outlined. After a
+  sale, the tally ends with how close the goal is ("18 more coins for Pick
+  level 3."). The pin is saved.
+- **Pacing check** (progression pass, measured over 5 seeds with the real
+  world generation): about 12% of Snowpack and Blue Ice blocks are ore, and
+  19% of Deep Ice. Mining only, that's roughly 57 coins a minute in Snowpack
+  at Pick 1, 130–170 in Blue Ice at Pick 2–3, and 235–390 in Deep Ice at Pick
+  3–5. So level 2s take about a minute each, level 3s a few minutes, and the
+  1,000-coin level 5s several minutes in Deep Ice. Costs and ore prices were
+  not changed.
 - The Workbench also has a **Build** section (heater now, auger later) that
   shows costs and limits. Heaters are placed with the HUD button, not from the
   Workbench, because they go deep in the tunnels.
@@ -605,6 +633,8 @@ src/
   progress on the current ore).
 - Upgrade levels and forks; heaters placed (cells), carried, and whether the
   free one is used.
+- The pinned goal ("" when none) and the deepest z mined (progression pass;
+  older saves get both from Reconcile).
 - Upgrade levels and fork choices; unlocks (augers, levels 4–5).
 - Tutorial step; badges awarded (Roblox also tracks badges).
 - Claim seed.
