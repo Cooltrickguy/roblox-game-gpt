@@ -192,12 +192,13 @@ Decisions made with the owner, the options weighed, and why.
 
 (Drawn flat; in the game the six claims form a ring around the crater.)
 
-- **Town (shared, always warm):** the **Great Hearth** (sell ore), three
+- **Town (shared, always warm):** the **Great Hearth** (sells bars), three
   leaderboards, spawn point.
 - **Claim camp (one per claim, warm):** a small ledge in front of each wall
   section with the owner's **Stove** (a permanent warm zone reaching a few
-  blocks into the wall), the **Workbench** (upgrades and building), the owner's
-  name sign, and the **Warm Welcome** button.
+  blocks into the wall), the **Forge** (smelts ore into bars, §6.4), the
+  **Workbench** (upgrades and building), the owner's name sign, and the
+  **Warm Welcome** button.
 - **Claim wall:** the owner's block grid. Claims are separated by unbreakable
   rock so tunnels can't cross into a neighbour's claim.
 
@@ -285,9 +286,15 @@ Starting values; all in Config.
 ### 6.2 HUD (always visible)
 
 - **Warmth bar** (frost creeps in from screen edges when low)
-- **Pack meter** (e.g. 14 / 20)
-- **Coins**
+- **Pack meter** (e.g. 14 / 20): amber from 80%, red when full, with a count
+  of each ore under it
+- **Coins**, **bars carried** (and what they're worth), **what the Forge is
+  doing** (smelting, time left, bars ready)
 - **Depth**
+- **Messages** from the server at the top centre (what just happened, what to
+  do next), and a one-line **mining hint** while a swing can't work
+- **Markers** in the world over your Forge (pack full, or bars ready) and the
+  Great Hearth (bars to sell), hidden once you're close
 - **Build** button
 - **Tutorial hint** (one line, only while the tutorial is active)
 
@@ -309,15 +316,34 @@ must not look like either reference game's UI.
 - **Feel:** in the cold the screen shifts foggy and blue; in warmth, clear and
   amber (client-side colour and fog changes).
 
-### 6.4 Pack and selling
+### 6.4 Pack, the Forge and selling
+
+The loop is **mine → smelt at your camp Forge → sell bars at the Great
+Hearth**. (Owner's call: ore must be smelted before it sells.)
 
 - The pack holds a number of ore (start: 20).
-- When full, blocks still break but ore isn't collected, and a clear
-  "Pack full — head home" prompt appears.
-- **Selling:** at the Great Hearth, one prompt sells everything. Coins fly from
-  the pack meter into the coin counter, with a short tally of what sold.
-  (Deliberately not a paper receipt.)
-- Your pack contents are saved when you leave.
+- When full, blocks still break but ore isn't collected. The pack meter turns
+  red, a banner says "Pack full. Load your Forge at camp.", and aiming at ore
+  outlines it amber with "Pack full. This ore will be lost."
+- Breaking ore pops up "+1 Frostcopper" (or "Pack full: Frostcopper lost").
+- **The Forge (one per camp).** Its one prompt, "Use Forge", first collects any
+  finished bars, then loads ore from your pack, rarest first, until the Forge
+  holds 40. Each ore smelts into **one bar** in **2 seconds**, rarest first.
+  Smelting runs while you're in the server, even away from camp; it pauses
+  while you're offline and carries on when you rejoin. Only the owner can use
+  a camp's Forge. A sign over it shows whose it is and what it's doing.
+- **Bars** are worth what the ore was (Frostcopper 5, Glimmerite 20,
+  Emberstone 60), so the Forge adds a step and a wait, not a price change.
+  You can carry any number of bars, and blacking out never loses them (only
+  pack ore is at risk).
+- **Selling:** at the Great Hearth, "Sell bars" sells every bar you carry.
+  Coins count up, with a short tally of what sold. (Deliberately not a paper
+  receipt.) With no bars, it says why: "Smelt your ore at your camp Forge
+  first." if you're carrying ore.
+- Your pack, bars and the Forge's contents are saved when you leave.
+- Numbers live in `Config.Forge`; the rules in `Logic/Forge.luau`.
+- Later (build step 2): Forge upgrades are a likely Workbench track (faster
+  smelting, more room).
 
 ### 6.5 Heaters and the thaw
 
@@ -533,7 +559,8 @@ src/
 
 ### 10.4 What gets saved (per player)
 
-- Coins; pack contents.
+- Coins; pack contents; bars carried; the Forge (queued ore, ready bars,
+  progress on the current ore).
 - Upgrade levels and fork choices; unlocks (augers, levels 4–5).
 - Tutorial step; badges awarded (Roblox also tracks badges).
 - Claim seed.
@@ -611,7 +638,10 @@ Each step ends with something playable.
    - Town with the Great Hearth, and one claim with its camp.
    - Block grid with depth bands and the three ores.
    - Mining (PC and phone) and the pack.
-   - Selling, the Warmth bar, blacking out.
+   - The camp Forge (smelt ore into bars), selling bars, the Warmth bar,
+     blacking out.
+   - Clear feedback through the loop: per-ore counts, toasts, markers,
+     mining hints.
    - Saving and loading.
 
    **Done when:** you can mine, run low on warmth, sell, leave and rejoin with
