@@ -23,6 +23,8 @@ tunnels are square, one block at a time.
 | File | What it shows |
 |---|---|
 | `pickaxe-swing-preview-v1.mp4` | First pickaxe swing: 4 swings at game speed (0.25 s each) from the player's camera, one swing in slow motion, then game speed from the side. Made with `tools/blender/` |
+| `pickaxe-swing-preview-v2.mp4` | The owner's changes: slower swings (0.375 s, about 2.7 a second, with more damage per hit) and chips only (no block squash or screen shake). Same three views as v1 |
 
 The blocky miner is a stand-in to animate on; players use their own R15 avatars.
-Effects in the preview (chips, block squash and pop) are planned to be built in code.
+Effects in the preview (ice chips on every hit, a bigger spray when the block
+breaks) are built in code, not in the animation.
