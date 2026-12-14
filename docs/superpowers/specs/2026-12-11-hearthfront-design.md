@@ -396,9 +396,10 @@ swapped for free at the Workbench (encourages experimenting).
 - Start costs: 50 / 150 / 400 / 1,000 / 2,500 coins (*Config*).
 - The Workbench also has a **Build** tab (heater, auger) that shows costs and
   limits.
-- Later, each track can grow into its own camp building (Forge, Outfitter,
-  Workshop) so the upgrade tree becomes a camp you can walk around. This version
-  uses one Workbench, built so tracks can be split out later.
+- Later, each track can grow into its own camp building (the Pick track at the
+  Forge, which now smelts ore (§6.4); an Outfitter; a Workshop) so the upgrade
+  tree becomes a camp you can walk around. This version uses one Workbench,
+  built so tracks can be split out later.
 
 ---
 

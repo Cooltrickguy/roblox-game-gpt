@@ -32,8 +32,9 @@ set up and warm" and "Forge round trip: load, smelt, collect".
   marker appears over your Forge once you're away from it. Aim at ore: the
   outline is amber and holding shows "Pack full. This ore will be lost."
   Break it: the popup says the ore was lost.
-- **Forge full:** fill the pack and load it twice (the Forge holds 40). The
-  second time, the message says how much stayed in your pack.
+- **Forge full:** fill the pack and load it, three times in a row (the Forge
+  holds 40, the pack 20). The third time, the message says how much stayed in
+  your pack.
 - **Out of reach:** aim at a block a few steps away. The outline is red and
   holding shows "Too far. Step closer." No swing happens.
 - **Someone else's claim / Forge** (needs 2 players: Test → Clients and
