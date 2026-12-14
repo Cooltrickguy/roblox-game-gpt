@@ -17,3 +17,12 @@ Saved in ForgeGUI as the style **Hearthfront — Frosted Diorama**:
 
 These are concept images for mood and colour, not in-game screenshots. In-game
 tunnels are square, one block at a time.
+
+## Animation previews
+
+| File | What it shows |
+|---|---|
+| `pickaxe-swing-preview-v1.mp4` | First pickaxe swing: 4 swings at game speed (0.25 s each) from the player's camera, one swing in slow motion, then game speed from the side. Made with `tools/blender/` |
+
+The blocky miner is a stand-in to animate on; players use their own R15 avatars.
+Effects in the preview (chips, block squash and pop) are planned to be built in code.
