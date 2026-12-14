@@ -6,16 +6,18 @@ Angles are degrees about the rig's axes (see hf_rig.py):
   Y: sideways lean. Z: twist; positive turns the right shoulder forward.
 'root' is the hip offset (dx, dy, dz) in studs.
 
-One swing lasts Config.Mining.swingInterval (0.25 s). Within a cycle:
-  0.00 ready -> 0.40 top of the wind-up (eases out: quick lift, soft top)
-  0.40 -> 0.58 strike (eases in: accelerates into the hit)
-  0.58 -> 0.66 impact hold (the pick bites; a tiny settle)
-  0.66 -> 0.76 recoil
-  0.76 -> 1.00 back to ready
-The hit lands 0.145 s after the click, so it feels responsive.
+One swing lasts Config.Mining.swingInterval (0.375 s, about 2.7 a second).
+Within a cycle:
+  0.00 ready -> 0.34 top of the wind-up (eases out: quick lift, soft top)
+  0.34 -> 0.50 strike (eases in: accelerates into the hit)
+  0.50 -> 0.58 impact hold (the pick bites; a tiny settle)
+  0.58 -> 0.70 recoil
+  0.70 -> 1.00 back to ready
+The hit lands about 0.19 s after the click.
 """
 
-CYCLE = 0.25
+CYCLE = 0.375  # keep equal to Config.Mining.swingInterval
+TOP_AT, HIT_AT, HOLD_UNTIL, FOLLOW_AT = 0.34, 0.50, 0.58, 0.70
 
 STANCE = {"Left": (-0.05, 0.55, 0.0), "Right": (0.1, -0.45, 0.0)}
 
@@ -141,14 +143,14 @@ def swings(t0, n, start_pose, end_pose, recover=0.4):
     for i in range(n):
         c = t0 + i * CYCLE
         keys += [
-            (c + 0.40 * CYCLE, TOP, "out"),
-            (c + 0.58 * CYCLE, IMPACT, "in"),
-            (c + 0.66 * CYCLE, IMPACT_HOLD, "linear"),
-            (c + 0.76 * CYCLE, FOLLOW, "out"),
+            (c + TOP_AT * CYCLE, TOP, "out"),
+            (c + HIT_AT * CYCLE, IMPACT, "in"),
+            (c + HOLD_UNTIL * CYCLE, IMPACT_HOLD, "linear"),
+            (c + FOLLOW_AT * CYCLE, FOLLOW, "out"),
         ]
-        impacts.append(c + 0.58 * CYCLE)
+        impacts.append(c + HIT_AT * CYCLE)
         if i < n - 1:
             keys.append((c + CYCLE, READY, "inout"))
     last = t0 + (n - 1) * CYCLE
-    keys.append((last + 0.76 * CYCLE + recover, end_pose, "inout"))
+    keys.append((last + FOLLOW_AT * CYCLE + recover, end_pose, "inout"))
     return keys, impacts

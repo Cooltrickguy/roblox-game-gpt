@@ -4,7 +4,7 @@
       key poses as still images, for checking the poses
   blender -b -P tools/blender/swing_preview.py -- video OUT_DIR
       three clips as PNG frames, plus OUT_DIR/segments.json:
-        1. game speed from the player's camera, 4 swings, block pops
+        1. game speed from the player's camera, 4 swings, the block breaks
         2. one swing in slow motion (x4) from the side
         3. game speed from the side
 
@@ -161,32 +161,27 @@ def report(arm, tip, label):
         r(mw @ pb["LeftLowerLeg"].tail), r(mw @ pb["RightLowerLeg"].tail)))
 
 
-def block_state(t, impacts, pop):
-    """(width scale, depth scale, whiten) of the mined block at time t."""
-    size, depth_squash, whiten = 1.0, 1.0, 0.0
-    hits_to_break = (pop + 1) if pop is not None else 4
+CRACK_SHRINK = 0.15  # Config.Mining.crackShrink
+
+
+def block_state(t, impacts, breaks_on):
+    """(size, whiten) of the mined block at time t: like the game, each hit
+    shrinks it a little and pales it; on the breaking hit it is gone."""
+    size, whiten = 1.0, 0.0
+    hits_to_break = (breaks_on + 1) if breaks_on is not None else 4
     for i, ti in enumerate(impacts):
         if t < ti:
             break
-        dt = t - ti
-        if i == pop:
-            if dt < 0.025:
-                k = 1 + 0.12 * dt / 0.025
-            elif dt < 0.085:
-                k = 1.12 * (1 - (dt - 0.025) / 0.06)
-            else:
-                k = 0.0
-            k = max(k * size, 0.001)
-            return k, k, whiten
-        size = 1 - 0.035 * (i + 1)
+        if i == breaks_on:
+            return 0.001, whiten
+        size = 1 - CRACK_SHRINK * (i + 1) / hits_to_break
         whiten = 0.4 * (i + 1) / hits_to_break
-        depth_squash = 1 - 0.14 * max(0.0, 1 - dt / 0.07)
-    return size, size * depth_squash, whiten
+    return size, whiten
 
 
 def key_block(pivot, target_mat, frame, state):
-    size, depth, whiten = state
-    pivot.scale = (size, depth, size)
+    size, whiten = state
+    pivot.scale = (size, size, size)
     pivot.keyframe_insert("scale", frame=frame)
     base = rig.srgb(SNOW)
     sock = target_mat.node_tree.nodes["Principled BSDF"].inputs["Base Color"]
@@ -231,14 +226,14 @@ def build_segments(game_cam, side_cam):
 
     g_keys, g_imp, g_end = run_of_swings()
     s_keys, s_imp, s_end = run_of_swings()
-    one, one_imp = sw.swings(0.06, 1, sw.READY, sw.READY, recover=0.24 * sw.CYCLE)
+    one, one_imp = sw.swings(0.06, 1, sw.READY, sw.READY, recover=(1 - sw.FOLLOW_AT) * sw.CYCLE)
     slow_keys = [(0.0, sw.READY, "linear")] + one
     return [
-        dict(name="game", cam=game_cam, speed=1.0, keys=g_keys, impacts=g_imp, pop=3,
-             end=g_end, label="Game speed - your camera"),
-        dict(name="slow", cam=side_cam, speed=0.25, keys=slow_keys, impacts=one_imp, pop=None,
+        dict(name="game", cam=game_cam, speed=1.0, keys=g_keys, impacts=g_imp, breaks_on=3,
+             end=g_end, label="Game speed (2.7 swings a second) - your camera"),
+        dict(name="slow", cam=side_cam, speed=0.25, keys=slow_keys, impacts=one_imp, breaks_on=None,
              end=slow_keys[-1][0] + 0.08, label="Slow motion x4"),
-        dict(name="side", cam=side_cam, speed=1.0, keys=s_keys, impacts=s_imp, pop=3,
+        dict(name="side", cam=side_cam, speed=1.0, keys=s_keys, impacts=s_imp, breaks_on=3,
              end=s_end, label="Game speed - side view"),
     ]
 
@@ -282,7 +277,7 @@ def main():
         for fr in range(frame, seg["f1"] + 1):
             t = max(0.0, (fr - seg["f0"]) * seg["speed"] / FPS)
             rig.apply_pose(arm, sw.sample(seg["keys"], t), frame=fr)
-            key_block(pivot, target_mat, fr, block_state(t, seg["impacts"], seg["pop"]))
+            key_block(pivot, target_mat, fr, block_state(t, seg["impacts"], seg["breaks_on"]))
         frame = seg["f1"] + 1
 
     rng = random.Random(7)
@@ -294,7 +289,7 @@ def main():
             hit = tip.matrix_world.translation.copy()
             hit.y = face_y - 0.15
             tag = "%s%d" % (seg["name"], i)
-            if i == seg["pop"]:
+            if i == seg["breaks_on"]:  # the breaking hit: a bigger spray of chips
                 spawn_chips(seg, ti, (0, face_y - 0.2, 3), 22, [chip_mat, chip_mat, chip_mat, ore_mat],
                             rng, tag, spread=2.4, speed=1.25)
             else:
