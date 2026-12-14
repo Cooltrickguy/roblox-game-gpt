@@ -1,0 +1,100 @@
+--!strict
+-- LoopText: the short messages that tell players what just happened in the
+-- mine → Forge → Great Hearth loop, and what to do next.
+
+local LoopText = require("../src/shared/Logic/LoopText")
+local expect = require("./expect")
+
+local tests = {}
+
+local function use(fields: { [string]: number })
+	local report = { collected = 0, loaded = 0, leftInPack = 0, queued = 0, secondsLeft = 0 }
+	for key, value in fields do
+		report[key] = value
+	end
+	return LoopText.forgeUse(report)
+end
+
+tests["duration reads as seconds, then minutes and seconds"] = function()
+	expect.equal(LoopText.duration(0), "0s")
+	expect.equal(LoopText.duration(5), "5s")
+	expect.equal(LoopText.duration(4.2), "5s", "rounds up")
+	expect.equal(LoopText.duration(65), "1m 05s")
+end
+
+tests["an empty Forge with an empty pack asks for ore"] = function()
+	local text, kind = use({})
+	expect.equal(text, "Your Forge is empty. Bring ore from the glacier.")
+	expect.equal(kind, "info")
+end
+
+tests["loading ore says how long smelting takes"] = function()
+	local text, kind = use({ loaded = 6, queued = 6, secondsLeft = 12 })
+	expect.equal(text, "Loaded 6 ore. Smelting, about 12s.")
+	expect.equal(kind, "good")
+end
+
+tests["collecting bars points to the Great Hearth"] = function()
+	local text, kind = use({ collected = 3 })
+	expect.equal(text, "Collected 3 bars. Sell them at the Great Hearth.")
+	expect.equal(kind, "good")
+	expect.equal((use({ collected = 1 })), "Collected 1 bar. Sell it at the Great Hearth.")
+end
+
+tests["collecting and loading at once says both"] = function()
+	local text, kind = use({ collected = 3, loaded = 5, queued = 5, secondsLeft = 10 })
+	expect.equal(text, "Collected 3 bars. Loaded 5 ore, about 10s.")
+	expect.equal(kind, "good")
+end
+
+tests["a full Forge says how much ore stayed in the pack"] = function()
+	local text, kind = use({ loaded = 4, leftInPack = 6, queued = 40, secondsLeft = 80 })
+	expect.equal(text, "Loaded 4 ore. Forge full: 6 ore stayed in your pack.")
+	expect.equal(kind, "warn")
+	text, kind = use({ leftInPack = 5, queued = 40, secondsLeft = 80 })
+	expect.equal(text, "Forge full: 5 ore stayed in your pack. 1m 20s left.")
+	expect.equal(kind, "warn")
+end
+
+tests["nothing new but still smelting says how long is left"] = function()
+	local text, kind = use({ queued = 4, secondsLeft = 8 })
+	expect.equal(text, "Still smelting 4 ore, 8s left.")
+	expect.equal(kind, "info")
+end
+
+tests["selling with no bars but ore in the pack sends you to the Forge"] = function()
+	local text, kind = LoopText.sellHint(0, 5)
+	expect.equal(text, "Smelt your ore at your camp Forge first.")
+	expect.equal(kind, "warn")
+end
+
+tests["selling with nothing at all explains the loop"] = function()
+	local text, kind = LoopText.sellHint(0, 0)
+	expect.equal(text, "Nothing to sell yet. Mine ore, smelt it at your Forge, then sell bars here.")
+	expect.equal(kind, "info")
+end
+
+tests["the Forge sign shows smelting and bars ready"] = function()
+	expect.equal(LoopText.forgeSign(0, 0, 0), "Empty. Bring ore.")
+	expect.equal(LoopText.forgeSign(12, 0, 24), "Smelting 12 ore, 24s left")
+	expect.equal(LoopText.forgeSign(0, 3, 0), "3 bars ready")
+	expect.equal(LoopText.forgeSign(2, 1, 4), "Smelting 2 ore, 4s left\n1 bar ready")
+end
+
+tests["mining hints explain why a swing won't work"] = function()
+	expect.equal(LoopText.miningHint("tooFar"), "Too far. Step closer.")
+	expect.equal(LoopText.miningHint("notYours", "Sam"), "This is Sam's claim. Mine in your own.")
+	expect.equal(LoopText.miningHint("fullOre"), "Pack full. This ore will be lost.")
+	expect.equal(LoopText.miningHint("ok"), nil)
+end
+
+tests["the pack-full banner sends you to the Forge"] = function()
+	expect.equal(LoopText.packFull(), "Pack full. Load your Forge at camp.")
+end
+
+tests["ore pickup popups say what you got, or that it was lost"] = function()
+	expect.equal(LoopText.orePickup("Frostcopper", true), "+1 Frostcopper")
+	expect.equal(LoopText.orePickup("Emberstone", false), "Pack full: Emberstone lost")
+end
+
+return tests

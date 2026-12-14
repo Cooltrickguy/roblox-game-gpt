@@ -15,6 +15,8 @@ local specs: { { any } } = {
 	{ "mining", require("./mining.spec") },
 	{ "pack", require("./pack.spec") },
 	{ "warmth", require("./warmth.spec") },
+	{ "forge", require("./forge.spec") },
+	{ "looptext", require("./looptext.spec") },
 }
 
 local failed = 0

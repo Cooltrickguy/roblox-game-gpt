@@ -50,6 +50,13 @@ tests["swings come 2 to 3 times a second (owner's call after the swing preview)"
 	expect.between(1 / Config.Mining.swingInterval, 2, 3, "swings per second")
 end
 
+tests["the Forge holds at least two full packs and smelts an ore in a few seconds"] = function()
+	expect.truthy(Config.Forge, "Config.Forge")
+	expect.truthy(Config.Forge.capacity >= 2 * Config.Pack.baseCapacity, "capacity holds two packs")
+	expect.between(Config.Forge.secondsPerOre, 0.5, 5, "secondsPerOre")
+	expect.between(Config.Forge.tickSeconds, 0.1, 1, "tickSeconds")
+end
+
 tests["there are five pick levels"] = function()
 	expect.equal(#Config.Mining.pickDamage, 5, "#pickDamage")
 end

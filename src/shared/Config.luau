@@ -98,6 +98,14 @@ Config.Warmth = {
 
 Config.Pack = { baseCapacity = 20 }
 
+-- Each camp's Forge smelts ore into bars, one at a time, while its owner is in
+-- the server. The Great Hearth buys bars (at Config.Ores prices), not raw ore.
+Config.Forge = {
+	secondsPerOre = 2,
+	capacity = 40, -- ore waiting to smelt
+	tickSeconds = 0.5,
+}
+
 Config.Data = { storeName = "Hearthfront_Players_v1" }
 
 return Config
