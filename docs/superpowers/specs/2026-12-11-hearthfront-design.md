@@ -238,6 +238,12 @@ Starting values; all in Config.
   with eyes) is visible. Future updates break through.
 - Bands look different (snowy white → deep blue → dark navy) so moving between
   them is felt.
+- **Depth rewards** (exploration pass, owner's call): the first time you mine
+  into Blue Ice and into Deep Ice you get a **free carried heater** for the
+  colder ice ahead ("You reached Blue Ice! Here's a free heater for the cold
+  ahead."). At the 8-heater limit (placed plus carried) you get 150 coins
+  instead (*Config.Milestones*). Each band is rewarded once; a save that was
+  already deep before this pass gets its rewards when it next loads.
 
 ### 5.4 Ore and generation
 
@@ -257,14 +263,35 @@ Starting values; all in Config.
 
 ### 5.5 The Supply Cabin (landmark)
 
-- A small handmade cabin model sitting inside every claim at the same spot,
-  around depth 20–22 (end of Snowpack). Its cells are unbreakable.
-- It starts **frozen**: wrapped in a shell of ice, visible as a dark shape
-  through the blocks as you approach.
-- **Thawing it:** have a warm zone (any of your heaters) reach the cabin.
-  The ice shell melts away; then interact to **search** it.
-- **Reward:** unlocks Augers, upgrade levels 4–5 on all tracks, a coin
-  bonus, and the "Thawed the Cabin" badge.
+Built in the exploration pass (owner's calls: levels 4–5 plus coins, and the
+depth rewards in §5.3).
+
+- A cabin in every claim at the same spot: cells x 10–13, y 0–2, z 20–22
+  (*Config.Cabin*), so on the floor, at the end of Snowpack, straight in from
+  the camp. It's built from its own grid cells: 4 × 3 × 3 wooden blocks that
+  can't be mined, with a door and a lamp on the side facing the camp. Digging
+  next to it shows its walls like any other block.
+- It starts **frozen**: frosted wood, a frosted door, the lamp dark. A sign
+  over the door ("Supply Cabin / Frozen. Place a heater nearby to thaw it.")
+  shows through the ice once you're within about 8 blocks.
+- **Thawing it:** place one of your heaters so its warmth (5 blocks) reaches
+  any of the cabin's cells. The first heater is free, so any player who digs
+  about 15 blocks in can thaw it. The walls turn to warm wood, the lamp
+  lights, and it stays thawed even if the heater is picked up again.
+- **Searching it:** a "Search" prompt (hold 1 second) reaches from every
+  side. Only the owner can search their own cabin. Searching pays **250
+  coins** once and opens upgrade **levels 4 and 5** on all tracks (§6.7).
+- **Finding it:** the Workbench has a line about it ("Supply Cabin (depth
+  20): frozen. Thaw it with a heater, then search it to open levels 4 and
+  5."). Out of town, a HUD marker shows it once you've dug to depth 10 or
+  your goal needs it ("Supply Cabin"), and while it's thawed ("Search the
+  cabin").
+- Swinging at it says "That's the Supply Cabin. It can't be mined."
+- The "Thawed the Cabin" badge is awarded when it thaws.
+- Not in this pass: Augers (not built yet). When they are, the cabin is the
+  natural place to unlock them.
+- Older saves that had dug through those cells get the cabin back (any heater
+  that stood there goes back to the player's stock).
 
 ---
 
@@ -318,7 +345,8 @@ mine at all.
 - **Markers** in the world over your Forge (pack full, or bars ready) and the
   Great Hearth (bars to sell), hidden once you're close. In town, a marker
   over **your camp** shows the way back, and how many upgrades you could buy
-  there ("Your camp: 2 upgrades to buy").
+  there ("Your camp: 2 upgrades to buy"). Out of town, a marker on your
+  **Supply Cabin** once it matters (§5.5).
 - **Prompts that say what they'll do** (each player sees their own text): the
   Great Hearth "Sell 5 bars (120 coins)" or "Nothing to sell yet"; your Forge
   "Collect 3 bars, load 12 ore", "Load 5 ore" (only what fits), "Forge full";
@@ -433,8 +461,10 @@ Hearth**. (Owner's call: ore must be smelted before it sells.)
 
 Four tracks, five levels each: the three below plus **Forge** (owner's call),
 which smelts faster and holds more: 2 / 1.6 / 1.3 / 1 / 0.75 seconds per ore,
-holding 40 / 60 / 90 / 130 / 180 ore (always two full packs). Levels 4–5 will
-unlock after the Supply Cabin; until the Cabin is built, they're open.
+holding 40 / 60 / 90 / 130 / 180 ore (always two full packs). Levels 4–5
+unlock when you search the Supply Cabin (§5.5, exploration pass). Until then
+their Buy button says "Needs cabin" and can't be the goal. Levels already
+bought before this pass are kept.
 At **level 3** the Pick, Pack and Coat tracks fork into a choice of two (the
 Forge doesn't fork). Your choice can be swapped for free at the Workbench
 (encourages experimenting).
@@ -481,7 +511,10 @@ Forge doesn't fork). Your choice can be swapped for free at the Workbench
   end in the cold before the pack fills). "Set as goal" on a Workbench row pins
   that track instead (tap again to clear); the goal's row is outlined. After a
   sale, the tally ends with how close the goal is ("18 more coins for Pick
-  level 3."). The pin is saved.
+  level 3."). The pin is saved. The goal skips levels that wait for the Supply
+  Cabin; when only those are left it reads "Next: thaw the Supply Cabin (depth
+  20)", and its bar fills as you dig toward it ("Next: search the Supply
+  Cabin" once thawed).
 - **Pacing check** (progression pass, measured over 5 seeds with the real
   world generation): about 12% of Snowpack and Blue Ice blocks are ore, and
   19% of Deep Ice. Mining only, that's roughly 57 coins a minute in Snowpack
@@ -560,7 +593,10 @@ covering all players (global):
 At least: First Heater, Thawed the Cabin, Reached Blue Ice, Reached Deep Ice.
 The owner creates badges in the Roblox Creator Hub (this may cost a small
 amount of Robux depending on Roblox's current rules) and pastes their IDs into
-Config.
+Config (*Config.Badges*: firstHeater, cabin, blueIce, deepIce). An id of 0
+means "not made yet" and nothing is awarded. The awarding is built
+(exploration pass): First Heater when the free first heater is placed, Thawed
+the Cabin when it thaws, and the band badges with the depth rewards.
 
 ---
 
@@ -662,6 +698,8 @@ src/
   free one is used.
 - The pinned goal ("" when none) and the deepest z mined (progression pass;
   older saves get both from Reconcile).
+- The Supply Cabin's state ("frozen", "thawed", "searched") and the deepest
+  band already rewarded (exploration pass; older saves get "frozen" and 1).
 - Upgrade levels and fork choices; unlocks (augers, levels 4–5).
 - Tutorial step; badges awarded (Roblox also tracks badges).
 - Claim seed.
