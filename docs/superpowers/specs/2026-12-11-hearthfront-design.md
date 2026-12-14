@@ -194,6 +194,17 @@ Decisions made with the owner, the options weighed, and why.
 
 - **Town (shared, always warm):** the **Great Hearth** (sells bars), three
   leaderboards, spawn point.
+  - Built (hub pass): a board floats above the Great Hearth, readable from
+    every camp: "Great Hearth" and the loop in four steps (mine ore in your
+    glacier; smelt it at your camp's Forge; sell bars here; upgrade at your
+    camp's Workbench).
+  - A packed path runs from the Hearth to each camp and ends at a wooden gate
+    sign naming the camp's owner ("Sam's camp", or "Free camp"). You walk
+    under it into the camp.
+  - The upgrades stay at each camp's Workbench (the owner's earlier call). The
+    way through is: mine, load the Forge at camp, walk the path to sell at the
+    Hearth, walk back and buy at the Workbench on the way to the face.
+  - Leaderboards aren't built yet.
 - **Claim camp (one per claim, warm):** a small ledge in front of each wall
   section with the owner's **Stove** (a permanent warm zone reaching a few
   blocks into the wall), the **Forge** (smelts ore into bars, §6.4), the
@@ -261,12 +272,17 @@ Starting values; all in Config.
 
 ### 6.1 Controls
 
-| | PC | Phone/tablet |
-|---|---|---|
-| Move/camera | Roblox default | Roblox default thumbstick |
-| Mine | Click and hold on a block | Tap and hold on a block |
-| Interact (sell, workbench, hopper, cabin, welcome) | Roblox ProximityPrompts (E) | ProximityPrompts (tap) |
-| Place heater/auger | Build button → ghost preview snaps to grid → click to confirm | Build button → tap a cell → Confirm button |
+| | PC | Phone/tablet | Gamepad |
+|---|---|---|---|
+| Move/camera | Roblox default | Roblox default thumbstick | Roblox default sticks |
+| Mine | Click and hold on a block | Tap and hold on a block | Aim with the camera (a dot marks the centre) and hold R2 |
+| Interact (sell, workbench, hopper, cabin, welcome) | Roblox ProximityPrompts (E) | ProximityPrompts (tap) | ProximityPrompts (X) |
+| Place heater | Heater button, or H | Heater button | Heater button, or Y |
+| Workbench screen | Click; X closes | Tap; X closes | Opens with the first Buy selected; B closes |
+| Place auger (later) | Build button → ghost preview snaps to grid → click to confirm | Build button → tap a cell → Confirm button | — |
+
+Gamepad support was added in the hub pass: before it, a gamepad couldn't
+mine at all.
 
 - Players use their own Roblox avatar with the default R15 rig (*designer's
   call: avatars matter to Roblox players*). Tunnel and block sizes must suit it.
@@ -300,7 +316,16 @@ Starting values; all in Config.
 - **Messages** from the server at the top centre (what just happened, what to
   do next), and a one-line **mining hint** while a swing can't work
 - **Markers** in the world over your Forge (pack full, or bars ready) and the
-  Great Hearth (bars to sell), hidden once you're close
+  Great Hearth (bars to sell), hidden once you're close. In town, a marker
+  over **your camp** shows the way back, and how many upgrades you could buy
+  there ("Your camp: 2 upgrades to buy").
+- **Prompts that say what they'll do** (each player sees their own text): the
+  Great Hearth "Sell 5 bars (120 coins)" or "Nothing to sell yet"; your Forge
+  "Collect 3 bars, load 12 ore", "Load 5 ore" (only what fits), "Forge full";
+  your Workbench "Upgrade (2 affordable)". Other players' Forges and
+  Workbenches keep their plain text.
+- **Purchase feedback:** a bought level flashes its Workbench row green, as
+  well as the message at the top.
 - **Build** button (for now: the heater button below; augers will join it)
 - **Tutorial hint** (one line, only while the tutorial is active)
 
@@ -328,7 +353,9 @@ must not look like either reference game's UI.
   then the deepest band). The numbers live in `Theme.Mood`.
 - **Built:** the server publishes which warm zone you're in (`WarmZone`) and
   the drain per second (`WarmthDrain`), so the HUD can explain the cold
-  without guessing.
+  without guessing. Where warm zones overlap (each camp sits inside the town's
+  warmth), the most specific names where you are: camp, then town, then
+  heater (fixed in the hub pass; before it, a camp could read "Warm: town").
 
 ### 6.4 Pack, the Forge and selling
 
