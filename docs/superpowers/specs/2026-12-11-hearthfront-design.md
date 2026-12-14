@@ -276,9 +276,11 @@ Starting values; all in Config.
   camera. The two must never be confused.
 - The pickaxe is always in hand; no tool switching.
 - Mining reach: a few blocks from the character (*Config*).
-- Holding keeps swinging. Each hit shows a crack stage; the final hit bursts
-  the block with a pop sound, ice chips, and (for ore) an ore icon flying to the
-  pack meter.
+- Holding keeps swinging, about 2.7 swings a second (*owner's call after the
+  first swing preview: slower, weightier swings; each hit does 1.5x the damage
+  so blocks break about as fast as before*). Each hit shows a crack stage; the
+  final hit bursts the block with a pop sound, ice chips, and (for ore) an ore
+  icon flying to the pack meter.
 
 ### 6.2 HUD (always visible)
 
@@ -456,10 +458,12 @@ Config.
   with the two cosy concept images as references (owner approved the look);
   concept images live in `docs/art/`.
 - **Animation** (owner's call), from build step 2:
-  - Most of the feel comes from code, written by the builder: wind-up before
-    the swing, a brief freeze on impact, camera shake, blocks squashing and
-    popping, chips, coins flying to the counter, fire and lantern flicker,
-    chimney smoke.
+  - Much of the feel comes from code, written by the builder. For hits (owner's
+    call after the first swing preview): ice chips fly off on every hit, with a
+    bigger spray when the block breaks. No camera shake, and no squash or
+    swell on blocks; the crack stage (a block shrinking and paling a little
+    per hit) stays. Code also does coins flying to the counter, fire and
+    lantern flicker, and chimney smoke.
   - Three hand-made character moves come first: **pickaxe swing**, **warming
     hands at the hearth**, **shivering when cold**. The builder makes them in
     Blender, run headless in the cloud session, on an R15-shaped rig, exported

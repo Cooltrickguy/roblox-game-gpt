@@ -46,6 +46,10 @@ tests["tutorial ore is inside the grid and near the face"] = function()
 	expect.equal(#Config.TutorialOre, 6, "#TutorialOre")
 end
 
+tests["swings come 2 to 3 times a second (owner's call after the swing preview)"] = function()
+	expect.between(1 / Config.Mining.swingInterval, 2, 3, "swings per second")
+end
+
 tests["there are five pick levels"] = function()
 	expect.equal(#Config.Mining.pickDamage, 5, "#pickDamage")
 end

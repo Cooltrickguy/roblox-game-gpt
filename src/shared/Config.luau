@@ -76,10 +76,10 @@ Config.Bands = {
 Config.TutorialOre = { { 11, 0, 0 }, { 12, 0, 0 }, { 11, 1, 1 }, { 12, 1, 1 }, { 10, 0, 2 }, { 13, 0, 2 } }
 
 Config.Mining = {
-	swingInterval = 0.25, -- seconds between swings
+	swingInterval = 0.375, -- seconds between swings (about 2.7 a second)
 	reachBlocks = 3,
 	reachToleranceStuds = 4,
-	pickDamage = { 1, 1.5, 2, 3, 4 }, -- by pick level
+	pickDamage = { 1.5, 2.25, 3, 4.5, 6 }, -- by pick level (x1.5 when swings slowed to 0.375 s)
 	thawHitMultiplier = 0.6, -- thawed blocks need 40% fewer hits
 	crackShrink = 0.15, -- how much a block shrinks as it cracks
 	touchHoldSeconds = 0.15, -- phone: hold this long to mine

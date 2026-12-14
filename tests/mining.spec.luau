@@ -21,9 +21,25 @@ tests["air has no hardness"] = function()
 end
 
 tests["hits to break scale with hardness and pick level"] = function()
-	expect.equal(Mining.hitsToBreak(Cells.Snowpack, 0, 1, false, Config), 3, "Snowpack, pick 1")
-	expect.equal(Mining.hitsToBreak(Cells.BlueIce, 30, 1, false, Config), 6, "Blue Ice, pick 1")
-	expect.equal(Mining.hitsToBreak(Cells.DeepIce, 60, 5, false, Config), 3, "Deep Ice, pick 5")
+	expect.equal(Mining.hitsToBreak(Cells.Snowpack, 0, 1, false, Config), 2, "Snowpack, pick 1")
+	expect.equal(Mining.hitsToBreak(Cells.BlueIce, 30, 1, false, Config), 4, "Blue Ice, pick 1")
+	expect.equal(Mining.hitsToBreak(Cells.DeepIce, 60, 5, false, Config), 2, "Deep Ice, pick 5")
+end
+
+-- Swings were slowed from 4 a second to under 3, with more damage per hit.
+-- Breaking a block should still take about as long as it did before: within
+-- one swing of the old time, for every band's plain ice and every pick.
+tests["slower swings break plain ice about as fast as the old 4-a-second swings"] = function()
+	local OLD_INTERVAL = 0.25
+	local OLD_DAMAGE = { 1, 1.5, 2, 3, 4 }
+	for _, band in Config.Bands do
+		for level, oldDamage in OLD_DAMAGE do
+			local oldSeconds = math.ceil(band.hardness / oldDamage) * OLD_INTERVAL
+			local hits = Mining.hitsToBreak(band.cell, band.fromZ, level, false, Config)
+			local seconds = (hits :: number) * Config.Mining.swingInterval
+			expect.near(seconds, oldSeconds, Config.Mining.swingInterval, `{band.name}, pick {level}`)
+		end
+	end
 end
 
 tests["thawed blocks take fewer hits, never fewer than one"] = function()
