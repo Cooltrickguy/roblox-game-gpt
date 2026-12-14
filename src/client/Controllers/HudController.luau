@@ -9,6 +9,8 @@
 --   top right     coins (counts up when they change), bars carried, the Forge, depth
 --   top centre    short messages from the server (Notify), newest last
 --   bottom centre a mining hint while a swing can't work; "Pack full" banner
+--   right side   the heater button: places a heater where you stand (shows
+--                the cost, or that it's free / carried)
 --   middle        sell tally for a few seconds after selling
 --   in the world  markers over your Forge (pack full or bars ready) and the
 --                 Great Hearth (bars to sell)
@@ -416,6 +418,45 @@ local function bindToasts(ui: { [string]: any })
 	end)
 end
 
+local function bindHeaterButton(ui: { [string]: any })
+	local heaterButton = Instance.new("TextButton")
+	heaterButton.Name = "HeaterButton"
+	heaterButton.AnchorPoint = Vector2.new(1, 0.5)
+	heaterButton.Position = UDim2.new(1, -12, 0.45, 0)
+	heaterButton.Size = UDim2.fromOffset(170, 60)
+	heaterButton.BackgroundColor3 = UI.panel
+	heaterButton.BackgroundTransparency = UI.panelTransparency
+	heaterButton.BorderSizePixel = 0
+	heaterButton.Font = UI.font
+	heaterButton.TextSize = 15
+	heaterButton.TextWrapped = true
+	heaterButton.TextColor3 = UI.marker
+	corner(heaterButton, 10)
+	local stroke = Instance.new("UIStroke")
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	stroke.Color = UI.marker
+	stroke.Thickness = 2
+	stroke.Parent = heaterButton
+	heaterButton.Parent = ui.gui
+
+	local function update()
+		heaterButton.Text = LoopText.heaterButton(
+			player:GetAttribute("HeaterStock") or 0,
+			player:GetAttribute("FreeHeaterUsed") ~= true,
+			player:GetAttribute("HeatersPlaced") or 0,
+			Config
+		)
+		heaterButton.Visible = player:GetAttribute("ClaimSlot") ~= nil
+	end
+	for _, name in { "HeaterStock", "FreeHeaterUsed", "HeatersPlaced", "ClaimSlot" } do
+		player:GetAttributeChangedSignal(name):Connect(update)
+	end
+	update()
+	heaterButton.Activated:Connect(function()
+		Remotes.get("PlaceHeater"):FireServer()
+	end)
+end
+
 -- Shown at the bottom centre while a swing can't work (MiningController calls it).
 local hintLabel: TextLabel? = nil
 function HudController.setHint(text: string?)
@@ -689,6 +730,7 @@ function HudController.start()
 	bindSellTally(ui)
 	bindToasts(ui)
 	bindMarkers()
+	bindHeaterButton(ui)
 	bindWarmth(ui)
 	bindBlackout()
 end

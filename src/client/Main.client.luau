@@ -7,6 +7,7 @@ local Client = script.Parent -- controllers are required from here as they switc
 require(Client.Controllers.MiningController).start()         -- T10
 require(Client.Controllers.EffectsController).start()        -- T10
 require(Client.Controllers.HudController).start()            -- T11
+require(Client.Controllers.WorkbenchController).start()      -- Phase 2 (the Workbench)
 require(Client.Controllers.DevPanel).start()                 -- T11 (Studio only)
 
 print("[Hearthfront] client started")

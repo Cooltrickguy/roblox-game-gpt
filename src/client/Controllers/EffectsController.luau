@@ -3,6 +3,9 @@
 -- (in the block's colour) and a pop sound when a block breaks. When your own
 -- swing breaks an ore block, a popup rises from it: "+1 Frostcopper", or, with
 -- a full pack, "Pack full: Frostcopper lost".
+--
+-- Ore Sense (a Pack fork): the server sends the hidden ore near you, and each
+-- one gets a glowing dot in its colour that shows through the ice.
 
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
@@ -95,7 +98,47 @@ local function popup(position: Vector3, text: string, color: Color3)
 	Debris:AddItem(anchor, POPUP_SECONDS)
 end
 
+local senseMarkers: { Instance } = {}
+
+local function showOreSense(list: any)
+	for _, marker in senseMarkers do
+		marker:Destroy()
+	end
+	table.clear(senseMarkers)
+	if type(list) ~= "table" then
+		return
+	end
+	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
+	for _, entry in list do
+		local look = Theme.Cells[entry.cellType]
+		if typeof(entry.position) == "Vector3" and look then
+			local anchor = Instance.new("Attachment")
+			anchor.Name = "OreSense"
+			anchor.WorldPosition = entry.position
+			anchor.Parent = Workspace.Terrain
+			local gui = Instance.new("BillboardGui")
+			gui.Adornee = anchor
+			gui.AlwaysOnTop = true
+			gui.LightInfluence = 0
+			gui.Size = UDim2.fromScale(2.4, 2.4) -- studs, so nearer ore looks bigger
+			local dot = Instance.new("Frame")
+			dot.Size = UDim2.fromScale(1, 1)
+			dot.BackgroundColor3 = look.color
+			dot.BackgroundTransparency = Theme.World.oreSense
+			dot.BorderSizePixel = 0
+			local round = Instance.new("UICorner")
+			round.CornerRadius = UDim.new(0.5, 0)
+			round.Parent = dot
+			dot.Parent = gui
+			gui.Parent = playerGui
+			table.insert(senseMarkers, gui)
+			table.insert(senseMarkers, anchor)
+		end
+	end
+end
+
 function EffectsController.start()
+	Remotes.get("OreSense").OnClientEvent:Connect(showOreSense)
 	local localPlayer = Players.LocalPlayer
 	Remotes.get("BlockBroken").OnClientEvent:Connect(
 		function(position: Vector3, cellType: number, collected: boolean, miner: Player?)
