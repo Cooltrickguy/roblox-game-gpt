@@ -80,6 +80,7 @@ Config.Mining = {
 	reachBlocks = 3,
 	reachToleranceStuds = 4,
 	pickDamage = { 1.5, 2.25, 3, 4.5, 6 }, -- by pick level (x1.5 when swings slowed to 0.375 s)
+	iceBreaker = { damageMultiplier = 1.5, minHardness = 6 }, -- Pick fork: more damage in Blue and Deep Ice
 	thawHitMultiplier = 0.6, -- thawed blocks need 40% fewer hits
 	crackShrink = 0.15, -- how much a block shrinks as it cracks
 	touchHoldSeconds = 0.15, -- phone: hold this long to mine
@@ -94,16 +95,51 @@ Config.Warmth = {
 	blackoutLoseFraction = 0.5,
 	tickSeconds = 0.25,
 	coatReductionPerLevel = 0.12,
+	thickCoatDrainMultiplier = 0.75, -- Coat fork: Thick Coat drains a further 25% slower
+	secondWindRefill = 30, -- Coat fork: once per trip, warmth refills this much instead of hitting zero
 }
 
-Config.Pack = { baseCapacity = 20 }
+Config.Pack = {
+	baseCapacity = 20, -- the same as capacityByLevel[1]
+	capacityByLevel = { 20, 30, 45, 65, 90 }, -- by Pack level
+	bigPackMultiplier = 1.5, -- Pack fork: Big Pack holds 50% more (rounded down)
+	oreSenseRadiusBlocks = 3, -- Pack fork: Ore Sense shows hidden ore this close
+	oreSenseSeconds = 0.5, -- how often Ore Sense looks again
+}
 
 -- Each camp's Forge smelts ore into bars, one at a time, while its owner is in
 -- the server. The Great Hearth buys bars (at Config.Ores prices), not raw ore.
+-- The Forge track at the Workbench makes it faster and roomier.
 Config.Forge = {
-	secondsPerOre = 2,
-	capacity = 40, -- ore waiting to smelt
+	secondsPerOreByLevel = { 2, 1.6, 1.3, 1, 0.75 }, -- by Forge level
+	capacityByLevel = { 40, 60, 90, 130, 180 }, -- ore waiting to smelt (two full packs), by Forge level
 	tickSeconds = 0.5,
+}
+
+-- The Workbench at each camp. Every track starts at level 1; costs[n] buys
+-- level n + 1. At forkLevel a track (except the Forge) forks into a choice of
+-- two, which can be swapped for free.
+Config.Upgrades = {
+	maxLevel = 5,
+	costs = { 50, 150, 400, 1000 },
+	forkLevel = 3,
+	workbenchReach = 16, -- studs: you buy at your own Workbench
+	tracks = { "Pick", "Pack", "Coat", "Forge" }, -- display order
+	forks = {
+		Pick = { "WideSwing", "IceBreaker" },
+		Pack = { "BigPack", "OreSense" },
+		Coat = { "ThickCoat", "SecondWind" },
+	},
+}
+
+-- Placeable heaters. Each warms and thaws a ball of radiusBlocks around it.
+-- The first one is free; picked-up heaters are carried and placed again free.
+Config.Heaters = {
+	costCoins = 150,
+	costBars = { Emberstone = 3 },
+	radiusBlocks = 5,
+	limit = 8, -- per claim, placed plus carried
+	reachBlocks = 1, -- picking one up: within this many blocks
 }
 
 Config.Data = { storeName = "Hearthfront_Players_v1" }

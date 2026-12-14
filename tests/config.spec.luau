@@ -52,9 +52,28 @@ end
 
 tests["the Forge holds at least two full packs and smelts an ore in a few seconds"] = function()
 	expect.truthy(Config.Forge, "Config.Forge")
-	expect.truthy(Config.Forge.capacity >= 2 * Config.Pack.baseCapacity, "capacity holds two packs")
-	expect.between(Config.Forge.secondsPerOre, 0.5, 5, "secondsPerOre")
+	expect.equal(#Config.Forge.capacityByLevel, Config.Upgrades.maxLevel, "a capacity per level")
+	expect.equal(#Config.Forge.secondsPerOreByLevel, Config.Upgrades.maxLevel, "a speed per level")
+	expect.truthy(Config.Forge.capacityByLevel[1] >= 2 * Config.Pack.baseCapacity, "capacity holds two packs")
+	expect.between(Config.Forge.secondsPerOreByLevel[1], 0.5, 5, "secondsPerOre")
 	expect.between(Config.Forge.tickSeconds, 0.1, 1, "tickSeconds")
+end
+
+tests["every upgrade track has a cost for each level after the first"] = function()
+	expect.equal(#Config.Upgrades.costs, Config.Upgrades.maxLevel - 1, "#costs")
+	expect.equal(#Config.Pack.capacityByLevel, Config.Upgrades.maxLevel, "#capacityByLevel")
+	expect.equal(#Config.Mining.pickDamage, Config.Upgrades.maxLevel, "#pickDamage")
+	for _, track in Config.Upgrades.tracks do
+		local forks = Config.Upgrades.forks[track]
+		expect.truthy(forks == nil or #forks == 2, `{track} has two forks or none`)
+	end
+end
+
+tests["a heater costs coins and Emberstone bars, and warms 5 blocks"] = function()
+	expect.equal(Config.Heaters.costCoins, 150, "coins")
+	expect.equal(Config.Heaters.costBars.Emberstone, 3, "Emberstone bars")
+	expect.equal(Config.Heaters.radiusBlocks, 5, "radius")
+	expect.equal(Config.Heaters.limit, 8, "limit")
 end
 
 tests["there are five pick levels"] = function()

@@ -17,6 +17,8 @@ local specs: { { any } } = {
 	{ "warmth", require("./warmth.spec") },
 	{ "forge", require("./forge.spec") },
 	{ "looptext", require("./looptext.spec") },
+	{ "upgrades", require("./upgrades.spec") },
+	{ "heaters", require("./heaters.spec") },
 }
 
 local failed = 0

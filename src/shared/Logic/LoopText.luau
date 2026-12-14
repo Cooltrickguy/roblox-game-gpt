@@ -149,6 +149,100 @@ function LoopText.hearthMarker(barCount: number): string
 	return `Sell {bars(barCount)}`
 end
 
+-- Workbench ------------------------------------------------------------------
+
+function LoopText.upgradeBought(track: string, level: number, effect: string): string
+	return `{track} level {level}: {effect}`
+end
+
+-- Reasons: "max", "coins" (cost is what the next level costs), "far".
+function LoopText.upgradeRefused(reason: string, cost: number): string
+	if reason == "max" then
+		return "Already at the top level."
+	elseif reason == "coins" then
+		return `You need {cost} coins for that.`
+	end
+	return "Use the Workbench at your own camp."
+end
+
+local FORKS = {
+	WideSwing = { "Wide Swing", "Each hit also chips the blocks either side." },
+	IceBreaker = { "Ice Breaker", "50% more damage in Blue Ice and Deep Ice." },
+	BigPack = { "Big Pack", "Your pack holds 50% more ore." },
+	OreSense = { "Ore Sense", "Hidden ore close by glows through the ice." },
+	ThickCoat = { "Thick Coat", "The cold drains a further 25% slower." },
+	SecondWind = { "Second Wind", "Once per trip, warmth refills instead of running out." },
+}
+
+function LoopText.forkName(forkId: string): string
+	local entry = FORKS[forkId]
+	return if entry then entry[1] else forkId
+end
+
+function LoopText.forkText(forkId: string): string
+	local entry = FORKS[forkId]
+	return if entry then entry[2] else ""
+end
+
+function LoopText.forkChosen(forkId: string): string
+	return `{LoopText.forkName(forkId)} chosen. You can swap it here any time, free.`
+end
+
+-- Heaters ---------------------------------------------------------------------
+
+local function heaterCost(config: any): string
+	local parts = {}
+	for oreId, count in config.Heaters.costBars do
+		table.insert(parts, `{count} {oreId} bars`)
+	end
+	table.sort(parts)
+	return `{config.Heaters.costCoins} coins + {table.concat(parts, " + ")}`
+end
+
+-- Reasons from Logic/Heaters.placeCheck.
+function LoopText.heaterRefused(reason: string, config: any): string
+	if reason == "notInClaim" then
+		return "Stand in your own tunnels to place a heater."
+	elseif reason == "noSupport" then
+		return "A heater needs solid ground under it."
+	elseif reason == "occupied" then
+		return "There's already a heater here."
+	elseif reason == "limit" then
+		return `Your claim already has {config.Heaters.limit} heaters.`
+	end
+	return `A heater costs {string.gsub(heaterCost(config), " %+ ", " and ", 1)}.`
+end
+
+-- payment from Logic/Heaters.placeCheck: "free", "stock" or "buy".
+function LoopText.heaterPlaced(payment: string): string
+	if payment == "free" then
+		return "Your first heater is free! It warms and thaws the ice around it."
+	elseif payment == "stock" then
+		return "Heater placed."
+	end
+	return "Heater built and placed."
+end
+
+function LoopText.heaterPickedUp(): string
+	return "Heater picked up. Place it again any time, free."
+end
+
+-- The HUD button that places a heater where you stand.
+function LoopText.heaterButton(stock: number, freeAvailable: boolean, placed: number, config: any): string
+	if stock > 0 then
+		return `Place heater\nCarrying {stock}`
+	elseif placed >= config.Heaters.limit then
+		return `Heaters {placed}/{config.Heaters.limit}`
+	elseif freeAvailable then
+		return "Place heater\nFree"
+	end
+	return `Place heater\n{heaterCost(config)}`
+end
+
+function LoopText.secondWind(): string
+	return "Second Wind! Warmth refilled once. Head somewhere warm."
+end
+
 function LoopText.packFull(): string
 	return "Pack full. Load your Forge at camp."
 end

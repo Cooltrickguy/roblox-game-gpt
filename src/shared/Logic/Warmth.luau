@@ -12,6 +12,20 @@ function Warmth.drainPerSecond(drainMultiplier: number, coatLevel: number, confi
 	return w.baseDrainPerSecond * drainMultiplier * (1 - w.coatReductionPerLevel * (coatLevel - 1))
 end
 
+-- The drain with a coat factor already worked out (Logic/Upgrades.coatDrainFactor).
+function Warmth.drainWith(drainMultiplier: number, coatFactor: number, config: any): number
+	return config.Warmth.baseDrainPerSecond * drainMultiplier * coatFactor
+end
+
+-- Second Wind (a Coat fork): once per trip, warmth that hits zero refills instead.
+-- Returns the new warmth and whether the refill was used now.
+function Warmth.secondWind(warmth: number, available: boolean, config: any): (number, boolean)
+	if warmth <= 0 and available then
+		return config.Warmth.secondWindRefill, true
+	end
+	return warmth, false
+end
+
 function Warmth.step(current: number, dt: number, isWarm: boolean, drainPerSecond: number, config: any): number
 	local w = config.Warmth
 	local change = if isWarm then w.refillPerSecond * dt else -drainPerSecond * dt

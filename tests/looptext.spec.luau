@@ -2,6 +2,7 @@
 -- LoopText: the short messages that tell players what just happened in the
 -- mine → Forge → Great Hearth loop, and what to do next.
 
+local Config = require("../src/shared/Config")
 local LoopText = require("../src/shared/Logic/LoopText")
 local expect = require("./expect")
 
@@ -122,6 +123,47 @@ tests["map markers name where to go next"] = function()
 	expect.equal(LoopText.forgeMarker(1, true), "Forge: 1 bar ready")
 	expect.equal(LoopText.hearthMarker(5), "Sell 5 bars")
 	expect.equal(LoopText.hearthMarker(1), "Sell 1 bar")
+end
+
+tests["Workbench messages: bought, refused, fork chosen"] = function()
+	expect.equal(LoopText.upgradeBought("Pick", 2, "Damage 2.25"), "Pick level 2: Damage 2.25")
+	expect.equal(LoopText.upgradeRefused("max", 0), "Already at the top level.")
+	expect.equal(LoopText.upgradeRefused("coins", 150), "You need 150 coins for that.")
+	expect.equal(LoopText.upgradeRefused("far", 0), "Use the Workbench at your own camp.")
+	expect.equal(LoopText.forkChosen("IceBreaker"), "Ice Breaker chosen. You can swap it here any time, free.")
+end
+
+tests["every fork has a name and a one-line description"] = function()
+	for _, forks in Config.Upgrades.forks do
+		for _, forkId in forks do
+			expect.truthy(LoopText.forkName(forkId) ~= forkId or forkId == "", `{forkId} has a display name`)
+			expect.truthy(#LoopText.forkText(forkId) > 10, `{forkId} has a description`)
+		end
+	end
+	expect.equal(LoopText.forkName("WideSwing"), "Wide Swing")
+end
+
+tests["heater messages: why not, placed, picked up"] = function()
+	expect.equal(LoopText.heaterRefused("notInClaim", Config), "Stand in your own tunnels to place a heater.")
+	expect.equal(LoopText.heaterRefused("noSupport", Config), "A heater needs solid ground under it.")
+	expect.equal(LoopText.heaterRefused("occupied", Config), "There's already a heater here.")
+	expect.equal(LoopText.heaterRefused("limit", Config), "Your claim already has 8 heaters.")
+	expect.equal(LoopText.heaterRefused("cost", Config), "A heater costs 150 coins and 3 Emberstone bars.")
+	expect.equal(LoopText.heaterPlaced("free"), "Your first heater is free! It warms and thaws the ice around it.")
+	expect.equal(LoopText.heaterPlaced("stock"), "Heater placed.")
+	expect.equal(LoopText.heaterPlaced("buy"), "Heater built and placed.")
+	expect.equal(LoopText.heaterPickedUp(), "Heater picked up. Place it again any time, free.")
+end
+
+tests["the heater button says what placing one costs"] = function()
+	expect.equal(LoopText.heaterButton(0, true, 0, Config), "Place heater\nFree")
+	expect.equal(LoopText.heaterButton(2, false, 3, Config), "Place heater\nCarrying 2")
+	expect.equal(LoopText.heaterButton(0, false, 3, Config), "Place heater\n150 coins + 3 Emberstone bars")
+	expect.equal(LoopText.heaterButton(0, false, 8, Config), "Heaters 8/8")
+end
+
+tests["Second Wind says what happened"] = function()
+	expect.equal(LoopText.secondWind(), "Second Wind! Warmth refilled once. Head somewhere warm.")
 end
 
 return tests

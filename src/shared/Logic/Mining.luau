@@ -64,14 +64,23 @@ function Mining.hardnessOf(cellType: number, z: number, config: any): number?
 	return hardness
 end
 
-function Mining.hitsToBreak(cellType: number, z: number, pickLevel: number, thawed: boolean, config: any): number?
+-- The hardness of plain ice at depth z (Ice Breaker checks it).
+function Mining.bandHardness(z: number, config: any): number
+	return bandAt(z, config).hardness
+end
+
+-- Swings to break a block for a given damage per swing (see Logic/Upgrades.pickDamage).
+function Mining.hitsFor(cellType: number, z: number, damage: number, thawed: boolean, config: any): number?
 	local hardness = Mining.hardnessOf(cellType, z, config)
 	if hardness == nil then
 		return nil
 	end
-	local damage = config.Mining.pickDamage[pickLevel]
 	local multiplier = if thawed then config.Mining.thawHitMultiplier else 1
 	return math.max(1, math.ceil(hardness / damage * multiplier))
+end
+
+function Mining.hitsToBreak(cellType: number, z: number, pickLevel: number, thawed: boolean, config: any): number?
+	return Mining.hitsFor(cellType, z, config.Mining.pickDamage[pickLevel], thawed, config)
 end
 
 return Mining

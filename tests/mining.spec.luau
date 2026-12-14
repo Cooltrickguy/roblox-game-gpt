@@ -81,4 +81,13 @@ tests["aim state: ok, too far, not yours, or ore with a full pack"] = function()
 	)
 end
 
+tests["hitsFor takes a damage value (for upgrades and forks)"] = function()
+	expect.equal(Mining.hitsFor(Cells.BlueIce, 30, 1.5, false, Config), 4, "level 1 damage")
+	expect.equal(Mining.hitsFor(Cells.BlueIce, 30, 4.5, false, Config), 2, "Ice Breaker at level 3")
+	expect.equal(Mining.hitsFor(Cells.BlueIce, 30, 4.5, true, Config), 1, "thawed too")
+	expect.equal(Mining.hitsFor(Cells.Air, 30, 3, false, Config), nil, "air")
+	expect.equal(Mining.bandHardness(0, Config), 3, "Snowpack hardness")
+	expect.equal(Mining.bandHardness(60, Config), 10, "Deep Ice hardness")
+end
+
 return tests

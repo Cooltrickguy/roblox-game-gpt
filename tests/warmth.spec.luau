@@ -33,4 +33,21 @@ tests["the warning starts at a quarter of max"] = function()
 	expect.equal(Warmth.isWarning(0, Config), true, "at 0")
 end
 
+tests["drainWith scales the band drain by the coat factor"] = function()
+	expect.near(Warmth.drainWith(1.6, 0.5, Config), 1.6, 1e-9, "Blue Ice, half drain")
+	expect.near(Warmth.drainWith(1.0, 1, Config), Warmth.drainPerSecond(1.0, 1, Config), 1e-9, "matches level 1")
+end
+
+tests["Second Wind refills 30 once, when warmth would hit zero"] = function()
+	local warmth, used = Warmth.secondWind(0, true, Config)
+	expect.equal(warmth, 30, "refilled")
+	expect.equal(used, true)
+	warmth, used = Warmth.secondWind(0, false, Config)
+	expect.equal(warmth, 0, "already used this trip")
+	expect.equal(used, false)
+	warmth, used = Warmth.secondWind(12, true, Config)
+	expect.equal(warmth, 12, "not at zero yet")
+	expect.equal(used, false)
+end
+
 return tests
