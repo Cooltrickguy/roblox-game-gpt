@@ -1,5 +1,6 @@
 --!strict
--- Makes the part for one exposed block of a claim.
+-- Makes the part for one exposed block of a claim. Ice inside a heater's
+-- radius is "thawed": it looks like wet dark stone (ore keeps its colour).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -10,9 +11,27 @@ local Grid = require(ReplicatedStorage.Shared.Logic.Grid)
 
 local BlockFactory = {}
 
-function BlockFactory.make(claim: any, index: number, cellType: number): BasePart
+local ICE_CELLS = { [Config.Cells.Snowpack] = true, [Config.Cells.BlueIce] = true, [Config.Cells.DeepIce] = true }
+
+-- The colour and material for a cell type, thawed or not.
+function BlockFactory.lookOf(cellType: number, thawed: boolean): { color: Color3, material: Enum.Material }
+	if thawed and ICE_CELLS[cellType] then
+		return Theme.World.thawed
+	end
+	return Theme.Cells[cellType]
+end
+
+-- Re-colours an existing block (when a heater is placed or picked up nearby).
+function BlockFactory.restyle(part: BasePart, cellType: number, thawed: boolean)
+	local look = BlockFactory.lookOf(cellType, thawed)
+	part.Color = look.color
+	part.Material = look.material
+	part:SetAttribute("Thawed", thawed)
+end
+
+function BlockFactory.make(claim: any, index: number, cellType: number, thawed: boolean?): BasePart
 	local x, y, z = Grid.coords(Config.Grid, index)
-	local look = Theme.Cells[cellType]
+	local look = BlockFactory.lookOf(cellType, thawed == true)
 	local size = Config.Grid.blockSize
 
 	local part = Instance.new("Part")
@@ -29,6 +48,7 @@ function BlockFactory.make(claim: any, index: number, cellType: number): BasePar
 	part:SetAttribute("Slot", claim.slot)
 	part:SetAttribute("Cell", index)
 	part:SetAttribute("CellType", cellType)
+	part:SetAttribute("Thawed", thawed == true)
 	part.Parent = claim.folder
 	return part
 end

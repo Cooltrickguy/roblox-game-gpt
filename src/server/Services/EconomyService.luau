@@ -18,11 +18,12 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local LoopText = require(ReplicatedStorage.Shared.Logic.LoopText)
 local Pack = require(ReplicatedStorage.Shared.Logic.Pack)
 local DataService = require(script.Parent.DataService)
+local UpgradeService = require(script.Parent.UpgradeService)
 
 local EconomyService = {}
 
-local function capacityOf(_player: Player): number
-	return Config.Pack.baseCapacity -- Pack upgrades arrive in build step 2
+local function capacityOf(player: Player): number
+	return UpgradeService.packCapacity(player)
 end
 
 -- Sends a short message to the player's HUD (see LoopText for the kinds).
@@ -121,6 +122,8 @@ function EconomyService.start()
 	DataService.onLoaded(function(player)
 		EconomyService.refreshAttributes(player)
 	end)
+	-- Buying spends coins, and Pack upgrades change the capacity.
+	UpgradeService.onChanged(EconomyService.refreshAttributes)
 
 	for _, prompt in CollectionService:GetTagged("SellPrompt") do
 		hookSellPrompt(prompt)

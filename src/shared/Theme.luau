@@ -29,6 +29,13 @@ Theme.World = {
 	spawn = { color = Color3.fromRGB(170, 175, 185), material = Enum.Material.SmoothPlastic },
 	forge = { color = Color3.fromRGB(95, 82, 78), material = Enum.Material.SmoothPlastic },
 	forgeGlow = Color3.fromRGB(255, 140, 60),
+	workbench = { color = Color3.fromRGB(150, 105, 70), material = Enum.Material.WoodPlanks },
+	heaterBase = { color = Color3.fromRGB(70, 66, 64), material = Enum.Material.Slate },
+	heaterBody = { color = Color3.fromRGB(150, 80, 50), material = Enum.Material.Metal },
+	heaterGlow = Color3.fromRGB(255, 165, 70),
+	-- Ice inside a heater's radius: wet dark stone. Ore keeps its own colour.
+	thawed = { color = Color3.fromRGB(96, 80, 70), material = Enum.Material.Slate },
+	oreSense = 0.35, -- transparency of the Ore Sense glow markers
 }
 
 -- Screen UI (grey-box: plain panels, readable on a phone).

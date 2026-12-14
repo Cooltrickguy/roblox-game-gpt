@@ -166,4 +166,8 @@ tests["Second Wind says what happened"] = function()
 	expect.equal(LoopText.secondWind(), "Second Wind! Warmth refilled once. Head somewhere warm.")
 end
 
+tests["someone else's heater says whose it is"] = function()
+	expect.equal(LoopText.heaterNotYours("Sam"), "This is Sam's heater.")
+end
+
 return tests

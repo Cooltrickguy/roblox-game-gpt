@@ -23,6 +23,11 @@ export type PlayerData = {
 	forge: { queue: { [string]: number }, ready: { [string]: number }, progress: number }, -- Logic/Forge
 	seed: number, -- 0 = this player's glacier hasn't been generated yet
 	minedBits: string, -- MinedCodec text for the player's claim
+	upgrades: { [string]: number }, -- Workbench track → level (1..5)
+	forks: { [string]: string }, -- track → chosen fork id ("" = none yet)
+	heaters: { number }, -- cells (grid indices) with a placed heater
+	heaterStock: number, -- heaters picked up and carried, ready to place again
+	freeHeaterUsed: boolean, -- the first heater is free
 	dataVersion: number,
 }
 
@@ -42,6 +47,12 @@ DataService.TEMPLATE = {
 	},
 	seed = 0,
 	minedBits = "",
+	-- Added with the Workbench and heaters. Older saves get these from Reconcile.
+	upgrades = { Pick = 1, Pack = 1, Coat = 1, Forge = 1 },
+	forks = { Pick = "", Pack = "", Coat = "" },
+	heaters = {},
+	heaterStock = 0,
+	freeHeaterUsed = false,
 	dataVersion = 1,
 }
 

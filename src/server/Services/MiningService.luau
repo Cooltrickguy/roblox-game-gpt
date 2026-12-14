@@ -5,17 +5,22 @@
 -- A hit counts only if: the numbers are whole, it's the player's own claim,
 -- the block is exposed, the player is within reach, and they aren't swinging
 -- faster than the swing interval allows. Anything else is silently ignored.
+--
+-- Damage per swing comes from the Pick track (and Ice Breaker); blocks inside
+-- a heater's radius are thawed and need fewer hits. With the Wide Swing fork
+-- each hit also chips the exposed blocks on either side of the target.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
-local Theme = require(ReplicatedStorage.Shared.Theme)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Grid = require(ReplicatedStorage.Shared.Logic.Grid)
 local Mining = require(ReplicatedStorage.Shared.Logic.Mining)
 local ClaimService = require(script.Parent.ClaimService)
 local EconomyService = require(script.Parent.EconomyService)
+local UpgradeService = require(script.Parent.UpgradeService)
+local BlockFactory = require(script.Parent.Parent.World.BlockFactory)
 local SelfCheck = require(script.Parent.Parent.Dev.SelfCheck)
 
 local MiningService = {}
@@ -25,7 +30,6 @@ local BLOCK = DIMS.blockSize
 local REACH = Config.Mining.reachBlocks * BLOCK + Config.Mining.reachToleranceStuds
 local MIN_SWING_GAP = Config.Mining.swingInterval * 0.8
 local WHITE = Color3.new(1, 1, 1)
-local PICK_LEVEL = 1 -- pick upgrades arrive in build step 2
 
 local lastAcceptedHit: { [Player]: number } = {}
 local hitsByPart: { [BasePart]: number } = setmetatable({}, { __mode = "k" }) :: any
@@ -74,12 +78,16 @@ function MiningService.checkHit(player: Player, slot: any, index: any, now: numb
 	return true, nil
 end
 
-local function applyHit(player: Player, slot: number, index: number)
-	local claim = ClaimService.getClaimBySlot(slot) :: ClaimService.Claim
+-- One hit on one exposed block: crack it, or break it and collect any ore.
+local function hitBlock(player: Player, claim: ClaimService.Claim, index: number)
 	local part = claim.parts[index]
+	if part == nil then
+		return
+	end
 	local cellType = ClaimService.cellTypeAt(claim, index)
 	local _, _, z = Grid.coords(DIMS, index)
-	local needed = Mining.hitsToBreak(cellType, z, PICK_LEVEL, false, Config) or 1
+	local thawed = ClaimService.isThawed(claim, index)
+	local needed = Mining.hitsFor(cellType, z, UpgradeService.pickDamage(player, z), thawed, Config) or 1
 	local hits = (hitsByPart[part] or 0) + 1
 
 	if hits < needed then
@@ -87,7 +95,7 @@ local function applyHit(player: Player, slot: number, index: number)
 		local fraction = hits / needed
 		local size = BLOCK * (1 - Config.Mining.crackShrink * fraction)
 		part.Size = Vector3.new(size, size, size)
-		part.Color = Theme.Cells[cellType].color:Lerp(WHITE, 0.4 * fraction)
+		part.Color = BlockFactory.lookOf(cellType, thawed).color:Lerp(WHITE, 0.4 * fraction)
 		return
 	end
 
@@ -98,6 +106,19 @@ local function applyHit(player: Player, slot: number, index: number)
 	local collected = oreId ~= nil and EconomyService.addOre(player, oreId, 1) == 1
 	ClaimService.mineCell(claim, index)
 	Remotes.get("BlockBroken"):FireAllClients(position, cellType, collected, player)
+end
+
+local function applyHit(player: Player, slot: number, index: number)
+	local claim = ClaimService.getClaimBySlot(slot) :: ClaimService.Claim
+	hitBlock(player, claim, index)
+	if UpgradeService.forkOf(player, "Pick") == "WideSwing" then
+		local x, y, z = Grid.coords(DIMS, index)
+		for _, dx in { -1, 1 } do
+			if Grid.inBounds(DIMS, x + dx, y, z) then
+				hitBlock(player, claim, Grid.index(DIMS, x + dx, y, z))
+			end
+		end
+	end
 end
 
 local function registerChecks()

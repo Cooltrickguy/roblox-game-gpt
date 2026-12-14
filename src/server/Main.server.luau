@@ -18,9 +18,12 @@ end
 require(Server.Services.DataService).start()                 -- T2
 require(Server.World.TownBuilder).build(Config)              -- T8
 require(Server.Services.ClaimService).start()                -- T9
+require(Server.Services.UpgradeService).start()              -- Phase 2 (the Workbench)
 require(Server.Services.EconomyService).start()              -- T10
+require(Server.Services.HeaterService).start()               -- Phase 2 (heaters)
 require(Server.Services.MiningService).start()               -- T10
 require(Server.Services.ForgeService).start()                -- Phase 1 (the Forge)
+require(Server.Services.OreSenseService).start()             -- Phase 2 (Ore Sense fork)
 require(Server.Dev.DevService).start()                       -- T11 (Studio only)
 require(Server.Services.WarmthService).start()               -- T12
 require(Server.Dev.SelfCheck).start()                        -- T8 (runs last, Studio only)

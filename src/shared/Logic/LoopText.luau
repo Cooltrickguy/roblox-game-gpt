@@ -223,6 +223,10 @@ function LoopText.heaterPlaced(payment: string): string
 	return "Heater built and placed."
 end
 
+function LoopText.heaterNotYours(ownerName: string): string
+	return `This is {ownerName}'s heater.`
+end
+
 function LoopText.heaterPickedUp(): string
 	return "Heater picked up. Place it again any time, free."
 end

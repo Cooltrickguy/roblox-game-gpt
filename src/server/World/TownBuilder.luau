@@ -3,14 +3,17 @@
 --
 --   Workspace.Town        ground, spawn, the Great Hearth (sell bars), the town warm zone
 --   Workspace.ClaimSlots  Slot1..Slot6: rock shell, Ancient Ice, a frozen face, camp warm
---                         zone, and the camp's Forge (smelts ore into bars)
+--                         zone, the camp's Forge (smelts ore into bars) and Workbench
+--                         (upgrades)
 --   Workspace.Claims      empty; live blocks of each claim go here
+--   Workspace.Heaters     empty; placed heaters go here (HeaterService)
 --
 -- A claim's frozen face stands in for its blocks until a player claims the slot.
 --
 -- With streaming on, far-away parts may not exist on a client, so the folders
 -- carry the positions the HUD's markers need as attributes (folders always
--- replicate): Town.HearthPosition and ClaimSlots.SlotN.ForgePosition.
+-- replicate): Town.HearthPosition and ClaimSlots.SlotN.ForgePosition /
+-- WorkbenchPosition. Warm zones carry a Kind attribute: Town, Camp or Heater.
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -50,7 +53,7 @@ local function styled(look: { color: Color3, material: Enum.Material }, props: {
 end
 
 -- Invisible volume used only for "am I warm?" checks.
-local function warmZone(name: string, props: { [string]: any }): Part
+local function warmZone(name: string, kind: string, props: { [string]: any }): Part
 	props.Name = name
 	props.Transparency = 1
 	props.CanCollide = false
@@ -58,6 +61,7 @@ local function warmZone(name: string, props: { [string]: any }): Part
 	props.CanTouch = false
 	props.CastShadow = false
 	local part = makePart(props)
+	part:SetAttribute("Kind", kind)
 	CollectionService:AddTag(part, "WarmZone")
 	return part
 end
@@ -123,7 +127,7 @@ local function buildTown(config: any)
 	town:SetAttribute("HearthPosition", hearth.Position + Vector3.new(0, HEARTH_SIZE.Y / 2, 0))
 
 	local warmRadius = config.World.ringApothem - 1
-	warmZone("TownWarmZone", {
+	warmZone("TownWarmZone", "Town", {
 		Shape = Enum.PartType.Cylinder,
 		Size = Vector3.new(TOWN_WARM_HEIGHT, warmRadius * 2, warmRadius * 2),
 		CFrame = uprightCylinderCFrame(Vector3.new(0, TOWN_WARM_HEIGHT / 2, 0)),
@@ -210,6 +214,50 @@ local function buildForge(slot: number, origin: CFrame, folder: Folder, config: 
 	folder:SetAttribute("ForgePosition", body.Position + Vector3.new(0, FORGE_SIZE.Y / 2, 0))
 end
 
+-- The camp Workbench: a plank table with a tool board. Its prompt is tagged
+-- WorkbenchPrompt (UpgradeService hooks it) and carries the slot number.
+local function buildWorkbench(slot: number, origin: CFrame, folder: Folder, config: any)
+	local base = ClaimGeometry.workbenchCFrame(origin, config)
+	local model = Instance.new("Model")
+	model.Name = "Workbench"
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	local wood = Theme.World.workbench
+
+	local top = styled(wood, {
+		Name = "Top",
+		Size = Vector3.new(9, 1, 5),
+		CFrame = base * CFrame.new(0, 3.5, 0),
+	})
+	top.Parent = model
+	model.PrimaryPart = top
+	for _, side in { -1, 1 } do
+		styled(wood, {
+			Name = if side < 0 then "LeftLeg" else "RightLeg",
+			Size = Vector3.new(1, 3, 4),
+			CFrame = base * CFrame.new(side * 3.8, 1.5, 0),
+		}).Parent = model
+	end
+	styled(wood, {
+		Name = "ToolBoard",
+		Size = Vector3.new(9, 5, 0.6),
+		CFrame = base * CFrame.new(0, 6.5, 2.2),
+	}).Parent = model
+
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "WorkbenchPrompt"
+	prompt.ActionText = "Upgrade"
+	prompt.ObjectText = "Workbench"
+	prompt.HoldDuration = 0
+	prompt.MaxActivationDistance = 12
+	prompt.RequiresLineOfSight = false
+	prompt:SetAttribute("Slot", slot)
+	prompt.Parent = top
+	CollectionService:AddTag(prompt, "WorkbenchPrompt")
+
+	model.Parent = folder
+	folder:SetAttribute("WorkbenchPosition", top.Position)
+end
+
 local function buildSlot(slot: number, parent: Folder, config: any)
 	local g = config.Grid
 	local b = g.blockSize
@@ -257,12 +305,13 @@ local function buildSlot(slot: number, parent: Folder, config: any)
 	-- From warmOutsideBlocks in front of the face to warmDepthBlocks into the wall.
 	local outside = config.Camp.warmOutsideBlocks * b
 	local inside = config.Camp.warmDepthBlocks * b
-	warmZone("CampWarmZone", {
+	warmZone("CampWarmZone", "Camp", {
 		Size = Vector3.new(width, height, outside + inside),
 		CFrame = origin * CFrame.new(0, height / 2, (outside - inside) / 2),
 	}).Parent = folder
 
 	buildForge(slot, origin, folder, config)
+	buildWorkbench(slot, origin, folder, config)
 	folder.Parent = parent
 end
 
@@ -312,8 +361,25 @@ local function registerChecks(config: any)
 		end
 	end)
 
-	SelfCheck.add("seven warm zones", function()
-		local count = #CollectionService:GetTagged("WarmZone")
+	SelfCheck.add("one Workbench prompt per camp", function()
+		local slotsSeen = {}
+		for _, prompt in CollectionService:GetTagged("WorkbenchPrompt") do
+			local slot = prompt:GetAttribute("Slot")
+			assert(type(slot) == "number" and not slotsSeen[slot], `bad Workbench prompt {prompt:GetFullName()}`)
+			slotsSeen[slot] = true
+		end
+		for slot = 1, config.World.claimCount do
+			assert(slotsSeen[slot], `Slot{slot} has no Workbench`)
+		end
+	end)
+
+	SelfCheck.add("seven warm zones (plus heaters)", function()
+		local count = 0
+		for _, zone in CollectionService:GetTagged("WarmZone") do
+			if zone:GetAttribute("Kind") ~= "Heater" then
+				count += 1
+			end
+		end
 		assert(count == 1 + config.World.claimCount, `found {count}`)
 	end)
 end
@@ -327,6 +393,7 @@ function TownBuilder.build(config: any)
 	end
 
 	freshFolder("Claims")
+	freshFolder("Heaters")
 	registerChecks(config)
 end
 

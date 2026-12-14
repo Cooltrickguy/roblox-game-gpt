@@ -10,6 +10,11 @@
 --   SoldOre      server → client  (Pack.SellSummary: { total, lines = { { oreId, count, price, subtotal } } })
 --                only when bars were sold; otherwise a Notify explains why not
 --   Notify       server → client  (text: string, kind: "good" | "warn" | "info")
+--   OpenWorkbench server → client (the owner used their Workbench's prompt)
+--   BuyUpgrade   client → server  (track: string)
+--   ChooseFork   client → server  (track: string, forkId: string)
+--   PlaceHeater  client → server  ()   places a heater in the cell the player stands in
+--   OreSense     server → client  ({ { position: Vector3, cellType: number } })  hidden ore nearby
 --   BlackedOut   server → client  (lost: { [oreName]: number })
 --   DevAction    client → server  (action: string)   Studio only
 
@@ -18,7 +23,19 @@ local RunService = game:GetService("RunService")
 
 local Remotes = {}
 
-Remotes.Names = { "MineHit", "BlockBroken", "SoldOre", "Notify", "BlackedOut", "DevAction" }
+Remotes.Names = {
+	"MineHit",
+	"BlockBroken",
+	"SoldOre",
+	"Notify",
+	"BlackedOut",
+	"DevAction",
+	"OpenWorkbench",
+	"BuyUpgrade",
+	"ChooseFork",
+	"PlaceHeater",
+	"OreSense",
+}
 
 local known: { [string]: boolean } = {}
 for _, name in Remotes.Names do

@@ -4,8 +4,9 @@
 --
 -- Using your Forge (its prompt) first collects any finished bars, then loads
 -- ore from your pack, rarest first, up to the Forge's capacity. Smelting takes
--- Config.Forge.secondsPerOre per ore and runs while you're in the server, even
--- when you're away from camp. The Forge's contents are saved with your data.
+-- a few seconds per ore and runs while you're in the server, even when you're
+-- away from camp. Speed and capacity grow with the Forge track at the Workbench
+-- (Config.Forge, by level). The Forge's contents are saved with your data.
 --
 -- Published as player attributes for the HUD: ForgeQueued, ForgeReady,
 -- ForgeSecondsLeft. Each Forge's sign shows its owner and what it's doing.
@@ -21,6 +22,7 @@ local Pack = require(ReplicatedStorage.Shared.Logic.Pack)
 local DataService = require(script.Parent.DataService)
 local ClaimService = require(script.Parent.ClaimService)
 local EconomyService = require(script.Parent.EconomyService)
+local UpgradeService = require(script.Parent.UpgradeService)
 local WarmthService = require(script.Parent.WarmthService)
 local SelfCheck = require(script.Parent.Parent.Dev.SelfCheck)
 
@@ -63,9 +65,10 @@ local function publish(player: Player)
 	if data == nil then
 		return
 	end
+	local secondsPerOre = UpgradeService.forgeStats(player)
 	local queued = Forge.queued(data.forge)
 	local ready = Forge.readyCount(data.forge)
-	local secondsLeft = Forge.secondsLeft(data.forge, SETTINGS.secondsPerOre)
+	local secondsLeft = Forge.secondsLeft(data.forge, secondsPerOre)
 	player:SetAttribute("ForgeQueued", queued)
 	player:SetAttribute("ForgeReady", ready)
 	player:SetAttribute("ForgeSecondsLeft", math.ceil(secondsLeft))
@@ -89,8 +92,9 @@ function ForgeService.use(player: Player, slot: number)
 		return
 	end
 
+	local secondsPerOre, capacity = UpgradeService.forgeStats(player)
 	local _, collected = Forge.collect(data.forge, data.bars)
-	local _, loaded = Forge.load(data.forge, data.pack, SETTINGS.capacity, ORDER)
+	local _, loaded = Forge.load(data.forge, data.pack, capacity, ORDER)
 	EconomyService.refreshAttributes(player)
 	publish(player)
 
@@ -99,7 +103,7 @@ function ForgeService.use(player: Player, slot: number)
 		loaded = loaded,
 		leftInPack = Pack.count(data.pack),
 		queued = Forge.queued(data.forge),
-		secondsLeft = Forge.secondsLeft(data.forge, SETTINGS.secondsPerOre),
+		secondsLeft = Forge.secondsLeft(data.forge, secondsPerOre),
 	})
 	EconomyService.notify(player, text, kind)
 end
@@ -108,7 +112,7 @@ end
 function ForgeService.smeltNow(player: Player)
 	local data = DataService.getData(player)
 	if data then
-		Forge.step(data.forge, math.huge, SETTINGS.secondsPerOre, ORDER)
+		Forge.step(data.forge, math.huge, (UpgradeService.forgeStats(player)), ORDER)
 		publish(player)
 	end
 end
@@ -117,7 +121,7 @@ local function tick(dt: number)
 	for player in slotOf do
 		local data = DataService.getData(player)
 		if data and Forge.queued(data.forge) > 0 then
-			Forge.step(data.forge, dt, SETTINGS.secondsPerOre, ORDER)
+			Forge.step(data.forge, dt, (UpgradeService.forgeStats(player)), ORDER)
 			publish(player)
 		end
 	end
@@ -170,9 +174,10 @@ local function registerChecks()
 			progress = 0,
 		}
 		local pack = { Frostcopper = 2, Glimmerite = 0, Emberstone = 1 }
-		local _, loaded = Forge.load(forge, pack, SETTINGS.capacity, ORDER)
+		local seconds, capacity = Config.Forge.secondsPerOreByLevel[1], Config.Forge.capacityByLevel[1]
+		local _, loaded = Forge.load(forge, pack, capacity, ORDER)
 		assert(loaded == 3, `loaded {loaded}`)
-		Forge.step(forge, 3 * SETTINGS.secondsPerOre, SETTINGS.secondsPerOre, ORDER)
+		Forge.step(forge, 3 * seconds, seconds, ORDER)
 		local bars = {}
 		local _, collected = Forge.collect(forge, bars)
 		assert(collected == 3 and bars.Emberstone == 1, "bars came out wrong")
@@ -182,6 +187,7 @@ end
 function ForgeService.start()
 	DataService.onLoaded(onLoaded)
 	DataService.onBeforeRelease(onBeforeRelease)
+	UpgradeService.onChanged(publish) -- a faster Forge changes the time left
 
 	for _, prompt in CollectionService:GetTagged("ForgePrompt") do
 		hookPrompt(prompt)

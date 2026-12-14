@@ -17,6 +17,8 @@ DevPanel.BUTTONS = {
 	{ "+500 coins", "AddCoins" },
 	{ "Warmth 10%", "Warmth10" },
 	{ "Smelt now", "SmeltNow" },
+	{ "+1 heater's cost", "HeaterCost" },
+	{ "All tracks +1", "LevelUp" },
 }
 
 function DevPanel.start()

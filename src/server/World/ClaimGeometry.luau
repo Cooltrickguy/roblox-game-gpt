@@ -49,4 +49,12 @@ function ClaimGeometry.forgeCFrame(origin: CFrame, config: any): CFrame
 	return origin * CFrame.new(FORGE_OFFSET * b) * CFrame.Angles(0, -math.pi / 2, 0)
 end
 
+-- The Workbench mirrors the Forge on the right of the camp, facing the middle.
+local WORKBENCH_OFFSET = Vector3.new(4, 0, 3) -- in blocks, origin space
+
+function ClaimGeometry.workbenchCFrame(origin: CFrame, config: any): CFrame
+	local b = config.Grid.blockSize
+	return origin * CFrame.new(WORKBENCH_OFFSET * b) * CFrame.Angles(0, math.pi / 2, 0)
+end
+
 return ClaimGeometry
