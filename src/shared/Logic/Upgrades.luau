@@ -213,6 +213,18 @@ function Upgrades.nextGoal(levels: { [string]: number }, pinned: string?, config
 	return best, bestCost
 end
 
+-- How many tracks' next level the coins would buy right now.
+function Upgrades.affordableCount(levels: { [string]: number }, coins: number, config: any): number
+	local count = 0
+	for _, track in config.Upgrades.tracks do
+		local cost = Upgrades.costToNext(levels[track] or 1, config)
+		if cost ~= nil and coins >= cost then
+			count += 1
+		end
+	end
+	return count
+end
+
 -- What a track does at a level, for the Workbench (forks are described apart).
 function Upgrades.effectText(track: string, level: number, config: any): string
 	if track == "Pick" then

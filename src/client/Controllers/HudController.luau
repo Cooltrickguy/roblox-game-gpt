@@ -14,15 +14,18 @@
 --   bottom centre a mining hint while a swing can't work; "Pack full" banner
 --   right side   the heater button: places a heater where you stand (shows
 --                the cost, or that it's free / carried; dimmed, with the
---                reason, where a heater can't go)
+--                reason, where a heater can't go). Also H on a keyboard and
+--                Y on a gamepad; a corner tag shows the key.
 --   middle        sell tally for a few seconds after selling
 --   in the world  markers over your Forge (pack full or bars ready) and the
 --                 Great Hearth (bars to sell)
 --   full screen   frost creeping in as warmth runs low; the blackout fade
 
+local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -494,6 +497,39 @@ local function bindHeaterButton(ui: { [string]: any })
 	heaterButton.Activated:Connect(function()
 		Remotes.get("PlaceHeater"):FireServer()
 	end)
+
+	-- Keyboard H and gamepad Y do the same; a corner tag shows the key.
+	ContextActionService:BindAction("PlaceHeater", function(_, state)
+		if state == Enum.UserInputState.Begin and player:GetAttribute("ClaimSlot") ~= nil then
+			Remotes.get("PlaceHeater"):FireServer()
+			return Enum.ContextActionResult.Sink
+		end
+		return Enum.ContextActionResult.Pass
+	end, false, Enum.KeyCode.H, Enum.KeyCode.ButtonY)
+	local keyTag = label("Key", "H", {
+		AnchorPoint = Vector2.new(0, 0),
+		Position = UDim2.fromOffset(6, 4),
+		Size = UDim2.fromOffset(18, 18),
+		BackgroundColor3 = UI.marker,
+		BackgroundTransparency = 0,
+		TextColor3 = UI.panel,
+		TextStrokeTransparency = 1,
+	})
+	corner(keyTag, 4)
+	keyTag.Parent = heaterButton
+	local function showKey(inputType: Enum.UserInputType)
+		if inputType == Enum.UserInputType.Touch then
+			keyTag.Visible = false
+		elseif string.find(inputType.Name, "Gamepad") then
+			keyTag.Visible = true
+			keyTag.Text = "Y"
+		elseif inputType == Enum.UserInputType.Keyboard or string.find(inputType.Name, "Mouse") then
+			keyTag.Visible = true
+			keyTag.Text = "H"
+		end
+	end
+	UserInputService.LastInputTypeChanged:Connect(showKey)
+	showKey(UserInputService:GetLastInputType())
 end
 
 -- Shown at the bottom centre while a swing can't work (MiningController calls it).
@@ -543,6 +579,8 @@ local function makeMarker(name: string): (BillboardGui, TextLabel, Attachment)
 	marker.Parent = player:WaitForChild("PlayerGui")
 	return marker, text, anchor
 end
+
+HudController.makeMarker = makeMarker
 
 local function bindMarkers()
 	local forgeMarker, forgeText, forgeAnchor = makeMarker("Forge")

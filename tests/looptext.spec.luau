@@ -210,4 +210,43 @@ tests["setting and clearing a goal"] = function()
 	expect.equal(LoopText.goalButton(false), "Set as goal")
 end
 
+tests["the Great Hearth's prompt says what selling gets you"] = function()
+	expect.equal(LoopText.hearthPrompt(0, 0), "Nothing to sell yet")
+	expect.equal(LoopText.hearthPrompt(1, 20), "Sell 1 bar (20 coins)")
+	expect.equal(LoopText.hearthPrompt(5, 120), "Sell 5 bars (120 coins)")
+end
+
+tests["your Forge's prompt says what it will do"] = function()
+	expect.equal(LoopText.forgePrompt(3, 12, 12), "Collect 3 bars, load 12 ore")
+	expect.equal(LoopText.forgePrompt(1, 0, 0), "Collect 1 bar")
+	expect.equal(LoopText.forgePrompt(0, 12, 12), "Load 12 ore")
+	expect.equal(LoopText.forgePrompt(0, 5, 12), "Load 5 ore", "only what fits")
+	expect.equal(LoopText.forgePrompt(0, 0, 12), "Forge full")
+	expect.equal(LoopText.forgePrompt(0, 0, 0), "Use Forge")
+end
+
+tests["your Workbench's prompt says how many upgrades you can afford"] = function()
+	expect.equal(LoopText.workbenchPrompt(0), "Upgrade")
+	expect.equal(LoopText.workbenchPrompt(2), "Upgrade (2 affordable)")
+end
+
+tests["camp signs and the camp marker"] = function()
+	expect.equal(LoopText.campSign("Sam"), "Sam's camp")
+	expect.equal(LoopText.campSign(nil), "Free camp")
+	expect.equal(LoopText.campSign(""), "Free camp")
+	expect.equal(LoopText.campMarker(0), "Your camp")
+	expect.equal(LoopText.campMarker(1), "Your camp: 1 upgrade to buy")
+	expect.equal(LoopText.campMarker(3), "Your camp: 3 upgrades to buy")
+end
+
+tests["the Great Hearth's board explains the loop"] = function()
+	local title, lines = LoopText.hearthBoard()
+	expect.equal(title, "Great Hearth")
+	expect.equal(#lines, 4, "four lines")
+	expect.equal(lines[1], "1. Mine ore in your glacier")
+	expect.equal(lines[2], "2. Smelt it at your camp's Forge")
+	expect.equal(lines[3], "3. Sell bars here")
+	expect.equal(lines[4], "4. Upgrade at your camp's Workbench")
+end
+
 return tests

@@ -12,9 +12,16 @@
 -- explains heaters. Everything shown comes from player attributes (Coins,
 -- Up_<track>, Fork_<track>, Goal, Deepest, PackCapacity, HeaterStock,
 -- HeatersPlaced); the server checks every purchase.
+--
+-- A level bought flashes its row green (with the upgrade sound, if set). On a
+-- gamepad the screen opens with the first Buy button selected and B closes it.
 
+local ContextActionService = game:GetService("ContextActionService")
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -32,9 +39,12 @@ local U = Config.Upgrades
 local FORKS: { [string]: { string } } = U.forks :: any
 
 local CLOSE_DISTANCE = 24 -- studs from the Workbench
+local FLASH_SECONDS = 0.6
+local ROW_TRANSPARENCY = 0.3
 local DARK_TEXT = Color3.fromRGB(25, 32, 45)
 
 type Row = {
+	frame: Frame,
 	title: TextLabel,
 	effect: TextLabel,
 	benefit: TextLabel,
@@ -50,6 +60,7 @@ local gui: ScreenGui
 local coinsLabel: TextLabel
 local heaterLabel: TextLabel
 local rows: { [string]: Row } = {}
+local shownLevels: { [string]: number } = {}
 
 local function corner(parent: Instance, radius: number)
 	local c = Instance.new("UICorner")
@@ -110,7 +121,7 @@ local function buildRow(track: string, order: number, parent: Instance): Row
 	frame.Size = UDim2.new(1, -8, 0, 0)
 	frame.AutomaticSize = Enum.AutomaticSize.Y
 	frame.BackgroundColor3 = UI.barBack
-	frame.BackgroundTransparency = 0.3
+	frame.BackgroundTransparency = ROW_TRANSPARENCY
 	frame.BorderSizePixel = 0
 	corner(frame, 8)
 	padding(frame, 8)
@@ -183,6 +194,7 @@ local function buildRow(track: string, order: number, parent: Instance): Row
 	goalStroke.Parent = frame
 
 	local row: Row = {
+		frame = frame,
 		title = title,
 		effect = effect,
 		benefit = benefit,
@@ -242,6 +254,30 @@ local function buildRow(track: string, order: number, parent: Instance): Row
 	return row
 end
 
+local function playSound(id: string)
+	if id == "" then
+		return
+	end
+	local sound = Instance.new("Sound")
+	sound.SoundId = id
+	sound.Parent = gui
+	sound.Ended:Once(function()
+		sound:Destroy()
+	end)
+	sound:Play()
+end
+
+-- A level was just bought: the row lights up green and fades back.
+local function flash(row: Row)
+	row.frame.BackgroundColor3 = UI.good
+	row.frame.BackgroundTransparency = 0.1
+	TweenService:Create(row.frame, TweenInfo.new(FLASH_SECONDS), {
+		BackgroundColor3 = UI.barBack,
+		BackgroundTransparency = ROW_TRANSPARENCY,
+	}):Play()
+	playSound(Theme.Sounds.upgrade)
+end
+
 -- The deepest band the player has mined in (1 for a new player).
 local function deepestBand(): number
 	local deepest = player:GetAttribute("Deepest")
@@ -264,6 +300,10 @@ local function refresh()
 	for _, track in U.tracks do
 		local row = rows[track]
 		local level = levels[track]
+		if shownLevels[track] ~= nil and level > shownLevels[track] and gui.Enabled then
+			flash(row)
+		end
+		shownLevels[track] = level
 		row.title.Text = `{track}  ·  level {level}/{U.maxLevel}`
 		local cost = Upgrades.costToNext(level, Config)
 		row.goalStroke.Enabled = goal == track
@@ -361,7 +401,7 @@ local function build()
 	})
 	close.Parent = panel
 	close.Activated:Connect(function()
-		gui.Enabled = false
+		WorkbenchController.close()
 	end)
 
 	local scroll = Instance.new("ScrollingFrame")
@@ -404,6 +444,41 @@ local function workbenchPosition(): Vector3?
 	return if typeof(position) == "Vector3" then position else nil
 end
 
+local function usingGamepad(): boolean
+	return string.find(UserInputService:GetLastInputType().Name, "Gamepad") ~= nil
+end
+
+function WorkbenchController.close()
+	if not gui.Enabled then
+		return
+	end
+	gui.Enabled = false
+	ContextActionService:UnbindAction("CloseWorkbench")
+	local selected = GuiService.SelectedObject
+	if selected and selected:IsDescendantOf(gui) then
+		GuiService.SelectedObject = nil
+	end
+end
+
+local function open()
+	refresh()
+	if gui.Enabled then
+		return
+	end
+	gui.Enabled = true
+	-- Gamepad: B closes, and the first Buy button starts selected.
+	ContextActionService:BindActionAtPriority("CloseWorkbench", function(_, state)
+		if state == Enum.UserInputState.Begin then
+			WorkbenchController.close()
+			return Enum.ContextActionResult.Sink
+		end
+		return Enum.ContextActionResult.Pass
+	end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.ButtonB)
+	if usingGamepad() then
+		GuiService.SelectedObject = rows[U.tracks[1]].buy
+	end
+end
+
 local function watchDistance()
 	task.spawn(function()
 		while true do
@@ -417,7 +492,7 @@ local function watchDistance()
 					and bench ~= nil
 					and (root.Position - bench).Magnitude <= CLOSE_DISTANCE
 				if not near then
-					gui.Enabled = false
+					WorkbenchController.close()
 				end
 			end
 		end
@@ -436,10 +511,7 @@ function WorkbenchController.start()
 	end
 	refresh()
 
-	Remotes.get("OpenWorkbench").OnClientEvent:Connect(function()
-		refresh()
-		gui.Enabled = true
-	end)
+	Remotes.get("OpenWorkbench").OnClientEvent:Connect(open)
 	watchDistance()
 end
 

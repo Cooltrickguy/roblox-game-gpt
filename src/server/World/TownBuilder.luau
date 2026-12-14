@@ -1,10 +1,13 @@
 --!strict
 -- Builds the fixed world when the server starts (grey-box for build step 1):
 --
---   Workspace.Town        ground, spawn, the Great Hearth (sell bars), the town warm zone
+--   Workspace.Town        ground, spawn, the Great Hearth (sell bars) with a board
+--                         above it explaining the loop, a path from the Hearth to
+--                         each camp, the town warm zone
 --   Workspace.ClaimSlots  Slot1..Slot6: rock shell, Ancient Ice, a frozen face, camp warm
 --                         zone, the camp's Forge (smelts ore into bars) and Workbench
---                         (upgrades)
+--                         (upgrades), and a sign at the camp's edge naming its owner
+--                         (ClaimService writes the name)
 --   Workspace.Claims      empty; live blocks of each claim go here
 --   Workspace.Heaters     empty; placed heaters go here (HeaterService)
 --
@@ -13,13 +16,15 @@
 -- With streaming on, far-away parts may not exist on a client, so the folders
 -- carry the positions the HUD's markers need as attributes (folders always
 -- replicate): Town.HearthPosition and ClaimSlots.SlotN.ForgePosition /
--- WorkbenchPosition. Warm zones carry a Kind attribute: Town, Camp or Heater.
+-- WorkbenchPosition / CampPosition. Warm zones carry a Kind attribute: Town,
+-- Camp or Heater.
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Theme = require(ReplicatedStorage.Shared.Theme)
+local LoopText = require(ReplicatedStorage.Shared.Logic.LoopText)
 local ClaimGeometry = require(script.Parent.ClaimGeometry)
 local SelfCheck = require(script.Parent.Parent.Dev.SelfCheck)
 
@@ -29,6 +34,10 @@ local HEARTH_SIZE = Vector3.new(10, 8, 10)
 local TOWN_WARM_HEIGHT = 60
 local FORGE_SIZE = Vector3.new(10, 8, 8) -- width, height, depth (mouth on the front)
 local SIGN_MAX_DISTANCE = 70
+local BOARD_MAX_DISTANCE = 160 -- the Hearth's board reads from every camp
+local PATH_WIDTH = 8
+local PATH_FROM_CENTRE = 7 -- studs: paths start just outside the Hearth
+local CAMP_SIGN_OUT = 36 -- studs in front of the face: just past the camp's warm zone
 
 local function makePart(props: { [string]: any }): Part
 	local part = Instance.new("Part")
@@ -125,6 +134,61 @@ local function buildTown(config: any)
 	CollectionService:AddTag(prompt, "SellPrompt")
 	hearth.Parent = town
 	town:SetAttribute("HearthPosition", hearth.Position + Vector3.new(0, HEARTH_SIZE.Y / 2, 0))
+
+	-- The board above the Hearth: what it's for and the loop in four steps.
+	-- Sized in studs, like the Forge's sign, and readable from every camp.
+	local board = Instance.new("BillboardGui")
+	board.Name = "Board"
+	board.Size = UDim2.fromScale(20, 9)
+	board.StudsOffset = Vector3.new(0, HEARTH_SIZE.Y / 2 + 10, 0) -- clear of the "Sell bars" marker
+	board.MaxDistance = BOARD_MAX_DISTANCE
+	board.LightInfluence = 0
+	board.Parent = hearth
+	local back = Instance.new("Frame")
+	back.Name = "Back"
+	back.Size = UDim2.fromScale(1, 1)
+	back.BackgroundColor3 = Theme.UI.panel
+	back.BackgroundTransparency = Theme.UI.panelTransparency
+	back.BorderSizePixel = 0
+	back.Parent = board
+	local roundness = Instance.new("UICorner")
+	roundness.CornerRadius = UDim.new(0.08, 0)
+	roundness.Parent = back
+	local title, lines = LoopText.hearthBoard()
+	local rowHeight = 1 / (#lines + 1.5)
+	local function boardLine(name: string, text: string, top: number, height: number, font: Enum.Font, color: Color3)
+		local label = Instance.new("TextLabel")
+		label.Name = name
+		label.Position = UDim2.fromScale(0.05, top)
+		label.Size = UDim2.fromScale(0.9, height)
+		label.BackgroundTransparency = 1
+		label.Font = font
+		label.TextScaled = true
+		label.TextColor3 = color
+		label.TextStrokeTransparency = 0.5
+		label.TextXAlignment = if name == "Title" then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
+		label.Text = text
+		label.Parent = back
+	end
+	boardLine("Title", title, 0.03, rowHeight * 1.4, Enum.Font.GothamBold, Theme.UI.marker)
+	for i, line in lines do
+		boardLine(`Line{i}`, line, 0.03 + rowHeight * (i + 0.4), rowHeight * 0.85, Enum.Font.GothamBold, Theme.UI.text)
+	end
+
+	-- A packed path from the Hearth toward each camp, so the way home is clear.
+	local pathEnd = config.World.ringApothem - CAMP_SIGN_OUT
+	for slot = 1, config.World.claimCount do
+		local angle = (slot - 1) * 2 * math.pi / config.World.claimCount
+		local dir = Vector3.new(math.sin(angle), 0, math.cos(angle))
+		local length = pathEnd - PATH_FROM_CENTRE
+		local middle = dir * (PATH_FROM_CENTRE + length / 2) + Vector3.new(0, 0.1, 0)
+		styled(Theme.World.path, {
+			Name = `PathToSlot{slot}`,
+			Size = Vector3.new(PATH_WIDTH, 0.2, length),
+			CFrame = CFrame.lookAt(middle, middle + dir),
+			CastShadow = false,
+		}).Parent = town
+	end
 
 	local warmRadius = config.World.ringApothem - 1
 	warmZone("TownWarmZone", "Town", {
@@ -258,6 +322,55 @@ local function buildWorkbench(slot: number, origin: CFrame, folder: Folder, conf
 	folder:SetAttribute("WorkbenchPosition", top.Position)
 end
 
+-- The sign at the edge of each camp, facing town: whose camp it is. A gate
+-- you walk under on the path from town. Text on both faces; ClaimService
+-- writes the owner's name.
+local function buildCampSign(origin: CFrame, folder: Folder)
+	local base = origin * CFrame.new(0, 0, CAMP_SIGN_OUT)
+	local model = Instance.new("Model")
+	model.Name = "CampSign"
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	for _, side in { -1, 1 } do
+		styled(Theme.World.sign, {
+			Name = if side < 0 then "LeftPost" else "RightPost",
+			Size = Vector3.new(0.8, 9.5, 0.8),
+			CFrame = base * CFrame.new(side * 5.5, 4.75, 0),
+		}).Parent = model
+	end
+	local board = styled(Theme.World.sign, {
+		Name = "Board",
+		Size = Vector3.new(13, 3, 0.5),
+		CFrame = base * CFrame.new(0, 8, 0), -- bottom at 6.5: walk under it like a gate
+	})
+	board.Parent = model
+	model.PrimaryPart = board
+	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
+		local surface = Instance.new("SurfaceGui")
+		surface.Name = `Text{face.Name}`
+		surface.Face = face
+		surface.LightInfluence = 0
+		surface.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		surface.PixelsPerStud = 40
+		surface.Parent = board
+		local label = Instance.new("TextLabel")
+		label.Name = "Owner"
+		label.Size = UDim2.fromScale(1, 1)
+		label.BackgroundTransparency = 1
+		label.Font = Enum.Font.GothamBold
+		label.TextScaled = true
+		label.TextColor3 = Theme.World.signText
+		label.Text = LoopText.campSign(nil)
+		label.Parent = surface
+		local pad = Instance.new("UIPadding")
+		pad.PaddingTop = UDim.new(0.12, 0)
+		pad.PaddingBottom = UDim.new(0.12, 0)
+		pad.PaddingLeft = UDim.new(0.04, 0)
+		pad.PaddingRight = UDim.new(0.04, 0)
+		pad.Parent = label
+	end
+	model.Parent = folder
+end
+
 local function buildSlot(slot: number, parent: Folder, config: any)
 	local g = config.Grid
 	local b = g.blockSize
@@ -312,6 +425,8 @@ local function buildSlot(slot: number, parent: Folder, config: any)
 
 	buildForge(slot, origin, folder, config)
 	buildWorkbench(slot, origin, folder, config)
+	buildCampSign(origin, folder)
+	folder:SetAttribute("CampPosition", ClaimGeometry.campSpawnCFrame(origin, config).Position)
 	folder.Parent = parent
 end
 
@@ -381,6 +496,25 @@ local function registerChecks(config: any)
 			end
 		end
 		assert(count == 1 + config.World.claimCount, `found {count}`)
+	end)
+
+	SelfCheck.add("every camp has a sign, a path and a CampPosition", function()
+		local town = Workspace:FindFirstChild("Town")
+		assert(town, "no Town folder")
+		for slot = 1, config.World.claimCount do
+			local folder = Workspace.ClaimSlots[`Slot{slot}`]
+			assert(folder:FindFirstChild("CampSign"), `Slot{slot} has no CampSign`)
+			assert(typeof(folder:GetAttribute("CampPosition")) == "Vector3", `Slot{slot} has no CampPosition`)
+			assert(town:FindFirstChild(`PathToSlot{slot}`), `no path to Slot{slot}`)
+		end
+		local hearth = town:FindFirstChild("GreatHearth")
+		assert(hearth and hearth:FindFirstChild("Board"), "the Great Hearth has no board")
+	end)
+
+	SelfCheck.add("paths stop short of every camp's warm zone", function()
+		-- A path that ran into a camp would sit under the camp's Forge or Workbench.
+		local campEdge = config.World.ringApothem - config.Camp.warmOutsideBlocks * config.Grid.blockSize
+		assert(config.World.ringApothem - CAMP_SIGN_OUT < campEdge, "paths reach into the camps")
 	end)
 end
 

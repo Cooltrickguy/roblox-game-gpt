@@ -38,6 +38,10 @@ Theme.World = {
 	-- The outer face in front of a heater, however deep: a warm glow the town can see.
 	faceGlow = { color = Color3.fromRGB(180, 100, 52), material = Enum.Material.Neon },
 	oreSense = 0.35, -- transparency of the Ore Sense glow markers
+	-- The hub: packed paths from the Great Hearth to each camp, and wooden signs.
+	path = { color = Color3.fromRGB(165, 145, 120), material = Enum.Material.Slate },
+	sign = { color = Color3.fromRGB(150, 105, 70), material = Enum.Material.WoodPlanks },
+	signText = Color3.fromRGB(255, 236, 205),
 }
 
 -- Screen UI (grey-box: plain panels, readable on a phone).
@@ -77,6 +81,7 @@ Theme.Sounds = {
 	swing = "",
 	pop = "",
 	sell = "",
+	upgrade = "",
 	warning = "",
 	blackout = "",
 }

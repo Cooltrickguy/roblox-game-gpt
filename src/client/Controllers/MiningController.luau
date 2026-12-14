@@ -1,9 +1,11 @@
 --!strict
--- Turns mouse and touch input into mining hits.
+-- Turns mouse, touch and gamepad input into mining hits.
 --
 -- PC: point at a block and hold the left mouse button.
 -- Phone/tablet: touch a block and hold still for a moment. A touch that moves
 -- more than a few pixels is a camera drag and never mines.
+-- Gamepad: aim with the camera (a dot marks the centre of the screen) and hold
+-- the right trigger (R2).
 --
 -- The client only picks a target and asks; the server checks every hit.
 -- Before asking, it sorts the target (Mining.aimState) so the player sees why
@@ -39,6 +41,7 @@ local OUTLINE_COLOR = {
 
 -- Current input state.
 local mouseHeld = false
+local triggerHeld = false -- gamepad R2
 local touch: InputObject? = nil -- the touch that might become a mining touch
 local touchStart = Vector2.zero
 local touchStartedAt = 0
@@ -46,6 +49,7 @@ local touchIsDrag = false
 
 local nextSwingAt = 0
 local selection: SelectionBox
+local crosshair: Frame
 local raycastParams = RaycastParams.new()
 
 local function rootPart(): BasePart?
@@ -101,6 +105,10 @@ local function isMiningTouch(): boolean
 	return touch ~= nil and not touchIsDrag and os.clock() - touchStartedAt >= Config.Mining.touchHoldSeconds
 end
 
+local function usingGamepad(): boolean
+	return string.find(UserInputService:GetLastInputType().Name, "Gamepad") ~= nil
+end
+
 -- Where the player is pointing right now, and whether they're asking to mine.
 local function currentAim(): (BasePart?, boolean)
 	local camera = Workspace.CurrentCamera
@@ -113,6 +121,10 @@ local function currentAim(): (BasePart?, boolean)
 		end
 		local pos = touch.Position
 		return targetFromRay(camera:ScreenPointToRay(pos.X, pos.Y)), true
+	end
+	if usingGamepad() then
+		local centre = camera.ViewportSize / 2
+		return targetFromRay(camera:ViewportPointToRay(centre.X, centre.Y)), triggerHeld
 	end
 	if UserInputService.MouseEnabled then
 		local mouse = UserInputService:GetMouseLocation()
@@ -150,6 +162,8 @@ local function onInputBegan(input: InputObject, gameProcessed: boolean)
 	end
 	if input.UserInputType == Enum.UserInputType.MouseButton1 then
 		mouseHeld = true
+	elseif input.KeyCode == Enum.KeyCode.ButtonR2 then
+		triggerHeld = true
 	elseif input.UserInputType == Enum.UserInputType.Touch and touch == nil then
 		touch = input
 		touchStart = Vector2.new(input.Position.X, input.Position.Y)
@@ -172,6 +186,8 @@ end
 local function onInputEnded(input: InputObject)
 	if input.UserInputType == Enum.UserInputType.MouseButton1 then
 		mouseHeld = false
+	elseif input.KeyCode == Enum.KeyCode.ButtonR2 then
+		triggerHeld = false
 	elseif input == touch then
 		touch = nil
 	end
@@ -187,6 +203,36 @@ function MiningController.start()
 	selection.Color3 = Color3.new(1, 1, 1)
 	selection.SurfaceTransparency = 1
 	selection.Parent = player:WaitForChild("PlayerGui")
+
+	-- Gamepad only: a small dot at the centre of the screen, where you aim.
+	local dotGui = Instance.new("ScreenGui")
+	dotGui.Name = "Crosshair"
+	dotGui.IgnoreGuiInset = true
+	dotGui.ResetOnSpawn = false
+	crosshair = Instance.new("Frame")
+	crosshair.Name = "Dot"
+	crosshair.AnchorPoint = Vector2.new(0.5, 0.5)
+	crosshair.Position = UDim2.fromScale(0.5, 0.5)
+	crosshair.Size = UDim2.fromOffset(6, 6)
+	crosshair.BackgroundColor3 = Color3.new(1, 1, 1)
+	crosshair.BorderSizePixel = 0
+	local round = Instance.new("UICorner")
+	round.CornerRadius = UDim.new(1, 0)
+	round.Parent = crosshair
+	local ring = Instance.new("UIStroke")
+	ring.Color = Theme.UI.textShadow
+	ring.Thickness = 1
+	ring.Parent = crosshair
+	crosshair.Parent = dotGui
+	dotGui.Parent = player:WaitForChild("PlayerGui")
+	local function showDot()
+		crosshair.Visible = usingGamepad()
+		if not crosshair.Visible then
+			triggerHeld = false
+		end
+	end
+	UserInputService.LastInputTypeChanged:Connect(showDot)
+	showDot()
 
 	UserInputService.InputBegan:Connect(onInputBegan)
 	UserInputService.InputChanged:Connect(onInputChanged)

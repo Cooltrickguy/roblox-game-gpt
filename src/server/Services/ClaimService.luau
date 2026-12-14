@@ -17,6 +17,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Grid = require(ReplicatedStorage.Shared.Logic.Grid)
 local MinedCodec = require(ReplicatedStorage.Shared.Logic.MinedCodec)
 local WorldGen = require(ReplicatedStorage.Shared.Logic.WorldGen)
+local LoopText = require(ReplicatedStorage.Shared.Logic.LoopText)
 local DataService = require(script.Parent.DataService)
 local ClaimGeometry = require(script.Parent.Parent.World.ClaimGeometry)
 local BlockFactory = require(script.Parent.Parent.World.BlockFactory)
@@ -117,6 +118,22 @@ function ClaimService.locate(position: Vector3): (Claim?, number?)
 	return nil, nil
 end
 
+-- Writes the owner's name on the sign at the edge of a camp (both faces).
+local function setCampSign(slot: number, ownerName: string?)
+	local slotFolder = Workspace.ClaimSlots:FindFirstChild(`Slot{slot}`)
+	local sign = slotFolder and slotFolder:FindFirstChild("CampSign")
+	local board = sign and sign:FindFirstChild("Board")
+	if board == nil then
+		return
+	end
+	for _, surface in board:GetChildren() do
+		local label = surface:FindFirstChild("Owner")
+		if label and label:IsA("TextLabel") then
+			label.Text = LoopText.campSign(ownerName)
+		end
+	end
+end
+
 local function moveCharacterTo(player: Player, target: CFrame)
 	local character = player.Character
 	if character and character:FindFirstChild("HumanoidRootPart") then
@@ -186,6 +203,7 @@ local function onLoaded(player: Player, data: DataService.PlayerData)
 	folder.Name = `Slot{slot}`
 	folder:SetAttribute("OwnerName", player.DisplayName)
 	folder.Parent = Workspace.Claims
+	setCampSign(slot, player.DisplayName)
 
 	local claim: Claim = {
 		slot = slot,
@@ -245,6 +263,7 @@ local function onBeforeRelease(player: Player, data: DataService.PlayerData)
 		claim.characterConnection:Disconnect()
 	end
 	claim.folder:Destroy()
+	setCampSign(claim.slot, nil)
 	local frozenFace = claim.frozenFace
 	if frozenFace then
 		frozenFace.Parent = Workspace.ClaimSlots:FindFirstChild(`Slot{claim.slot}`)
@@ -322,6 +341,18 @@ local function registerChecks()
 		assert(countKeys(decoded) == countKeys(claim.mined), "count changed")
 		for index in claim.mined do
 			assert(decoded[index], `cell {index} was lost`)
+		end
+	end)
+
+	SelfCheck.add("your camp's sign shows your name", function(player)
+		local claim = claimsByPlayer[player]
+		assert(claim, "player has no claim")
+		local board = Workspace.ClaimSlots[`Slot{claim.slot}`].CampSign.Board
+		for _, surface in board:GetChildren() do
+			local label = surface:FindFirstChild("Owner")
+			if label and label:IsA("TextLabel") then
+				assert(label.Text == LoopText.campSign(player.DisplayName), `sign says {label.Text}`)
+			end
 		end
 	end)
 

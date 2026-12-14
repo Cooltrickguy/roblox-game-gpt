@@ -64,4 +64,12 @@ tests["the screen mood: warm, or colder the deeper you are"] = function()
 	expect.equal(Warmth.mood(nil, nil), "cold1", "cold but not in a claim")
 end
 
+tests["where warm zones overlap, the most specific one names where you are"] = function()
+	expect.equal(Warmth.pickZone({ "Town", "Camp" }), "Camp", "a camp inside the town's warmth")
+	expect.equal(Warmth.pickZone({ "Camp", "Town" }), "Camp", "either order")
+	expect.equal(Warmth.pickZone({ "Heater", "Town" }), "Town")
+	expect.equal(Warmth.pickZone({ "Heater" }), "Heater")
+	expect.equal(Warmth.pickZone({}), nil)
+end
+
 return tests

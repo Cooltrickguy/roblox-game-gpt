@@ -51,17 +51,14 @@ end
 -- The kind of warm zone at a position ("Town", "Camp" or "Heater"), or nil if
 -- it's cold there. Town and camp win over a heater.
 function WarmthService.zoneKindAt(position: Vector3): string?
-	local found: string? = nil
+	local kinds = {}
 	for _, zone in CollectionService:GetTagged("WarmZone") do
 		if zone:IsA("Part") and inZone(zone, position) then
 			local kind = zone:GetAttribute("Kind")
-			if kind ~= "Heater" then
-				return if type(kind) == "string" then kind else "Camp"
-			end
-			found = "Heater"
+			table.insert(kinds, if type(kind) == "string" then kind else "Camp")
 		end
 	end
-	return found
+	return Warmth.pickZone(kinds)
 end
 
 function WarmthService.isWarm(position: Vector3): boolean

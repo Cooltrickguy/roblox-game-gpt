@@ -34,6 +34,22 @@ function Warmth.secondsLeft(warmth: number, drainPerSecond: number): number?
 	return warmth / drainPerSecond
 end
 
+-- Which warm zone names where you are when several overlap (a camp sits
+-- inside the town's warmth): Camp, then Town, then Heater. nil if none.
+local ZONE_RANK = { Camp = 3, Town = 2, Heater = 1 }
+
+function Warmth.pickZone(kinds: { string }): string?
+	local best: string? = nil
+	local bestRank = 0
+	for _, kind in kinds do
+		local rank = ZONE_RANK[kind] or 0
+		if rank > bestRank then
+			best, bestRank = kind, rank
+		end
+	end
+	return best
+end
+
 -- The screen mood (Theme.Mood key): "warm" in any warm zone, otherwise
 -- "cold1".."cold3" by depth band, colder the deeper you are.
 function Warmth.mood(zoneKind: string?, bandIndex: number?): string

@@ -180,4 +180,12 @@ tests["only real tracks can be a goal"] = function()
 	expect.truthy(not Upgrades.isTrack("", Config), "empty")
 end
 
+tests["counts the upgrades you can afford right now"] = function()
+	local fresh = { Pick = 1, Pack = 1, Coat = 1, Forge = 1 }
+	expect.equal(Upgrades.affordableCount(fresh, 49, Config), 0, "49 coins")
+	expect.equal(Upgrades.affordableCount(fresh, 50, Config), 4, "50 coins: every level 2")
+	expect.equal(Upgrades.affordableCount({ Pick = 2, Pack = 1, Coat = 5, Forge = 1 }, 100, Config), 2, "Pack and Forge")
+	expect.equal(Upgrades.affordableCount({}, 50, Config), 4, "missing levels count as 1")
+end
+
 return tests

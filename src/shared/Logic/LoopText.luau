@@ -259,6 +259,64 @@ function LoopText.heaterButton(
 	return `Place heater\n{heaterCost(config)}`
 end
 
+-- The hub: prompts, signs and markers -----------------------------------------
+
+-- The Great Hearth's prompt, as you see it (each player's own copy).
+function LoopText.hearthPrompt(barCount: number, barValue: number): string
+	if barCount <= 0 then
+		return "Nothing to sell yet"
+	end
+	return `Sell {bars(barCount)} ({barValue} coins)`
+end
+
+-- Your own Forge's prompt: what using it will do. loadable is the ore that
+-- fits; packOre is all the ore you carry.
+function LoopText.forgePrompt(ready: number, loadable: number, packOre: number): string
+	local parts = {}
+	if ready > 0 then
+		table.insert(parts, `Collect {bars(ready)}`)
+	end
+	if loadable > 0 then
+		table.insert(parts, (if #parts == 0 then "Load" else "load") .. ` {loadable} ore`)
+	end
+	if #parts > 0 then
+		return table.concat(parts, ", ")
+	end
+	return if packOre > 0 then "Forge full" else "Use Forge"
+end
+
+-- Your own Workbench's prompt.
+function LoopText.workbenchPrompt(affordable: number): string
+	return if affordable > 0 then `Upgrade ({affordable} affordable)` else "Upgrade"
+end
+
+-- The sign at the edge of each camp.
+function LoopText.campSign(ownerName: string?): string
+	if ownerName == nil or ownerName == "" then
+		return "Free camp"
+	end
+	return `{ownerName}'s camp`
+end
+
+-- The marker over your camp while you're in town.
+function LoopText.campMarker(affordable: number): string
+	if affordable <= 0 then
+		return "Your camp"
+	end
+	return `Your camp: {affordable} upgrade{if affordable == 1 then "" else "s"} to buy`
+end
+
+-- The board beside the Great Hearth: a title and the loop in four steps.
+function LoopText.hearthBoard(): (string, { string })
+	return "Great Hearth",
+		{
+			"1. Mine ore in your glacier",
+			"2. Smelt it at your camp's Forge",
+			"3. Sell bars here",
+			"4. Upgrade at your camp's Workbench",
+		}
+end
+
 -- Goals ------------------------------------------------------------------------
 
 -- Under the coins: the upgrade you're saving for (Logic/Upgrades.nextGoal).
