@@ -449,8 +449,22 @@ Config.
   pools that tint the snow gold; lanterns, chimney smoke and steam. The cold
   is gentle (powder blue and lavender shadows, light mist) and frames the
   warmth rather than overpowering it. Even deep tunnels keep a little warm
-  glow. ForgeGUI style "Hearthfront — Frosted Diorama" v2 holds this brief;
+  glow. ForgeGUI style "Hearthfront — Frosted Diorama" v3 holds this brief,
+  with the two cosy concept images as references (owner approved the look);
   concept images live in `docs/art/`.
+- **Animation** (owner's call), from build step 2:
+  - Most of the feel comes from code, written by the builder: wind-up before
+    the swing, a brief freeze on impact, camera shake, blocks squashing and
+    popping, chips, coins flying to the counter, fire and lantern flicker,
+    chimney smoke.
+  - Three hand-made character moves come first: **pickaxe swing**, **warming
+    hands at the hearth**, **shivering when cold**. The builder makes them in
+    Blender, run headless in the cloud session, on an R15-shaped rig, exported
+    as FBX. The owner judges them from rendered preview clips.
+  - Animations must be uploaded from the account that owns the experience, or
+    they will not play in it.
+  - ForgeGUI rigs to its own skeleton, not Roblox R15: use it for creatures
+    and moving props, never player characters.
 - **Colour story:**
   - Cold: pale blue, white, fog, drifting snow.
   - Warm: amber light, dark wet stone, steam.
