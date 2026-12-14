@@ -1,21 +1,28 @@
 --!strict
 -- The on-screen HUD. Everything it shows comes from the server, through
--- player attributes (Coins, PackCount, PackCapacity, Warmth, Depth) and the
--- SoldOre remote.
+-- player attributes (Coins, PackCount, PackCapacity, Ore_<id>, BarCount,
+-- BarValue, ForgeQueued, ForgeReady, ForgeSecondsLeft, Warmth, Depth) and the
+-- SoldOre, Notify and BlackedOut remotes.
 --
---   top left      warmth bar, pack meter
---   top right     coins (counts up when they change), depth
---   bottom centre "Pack full — head home"
+--   top left      warmth bar, pack meter (turns amber near full, red when full),
+--                 and how much of each ore is in the pack
+--   top right     coins (counts up when they change), bars carried, the Forge, depth
+--   top centre    short messages from the server (Notify), newest last
+--   bottom centre a mining hint while a swing can't work; "Pack full" banner
 --   middle        sell tally for a few seconds after selling
+--   in the world  markers over your Forge (pack full or bars ready) and the
+--                 Great Hearth (bars to sell)
 --   full screen   frost creeping in as warmth runs low; the blackout fade
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Theme = require(ReplicatedStorage.Shared.Theme)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local LoopText = require(ReplicatedStorage.Shared.Logic.LoopText)
 
 local HudController = {}
 
@@ -30,7 +37,12 @@ local FROST_MAX_OPACITY_TRANSPARENCY = 0.55 -- frost at warmth 0
 local BLACKOUT_FADE_IN = 0.4
 local BLACKOUT_HOLD = 0.8
 local BLACKOUT_FADE_OUT = 0.6
-local BLACKOUT_MESSAGE = "You blacked out — half your pack was lost."
+local BLACKOUT_MESSAGE = "You blacked out. Half your ore was lost; bars are safe."
+local PACK_NEARLY_FULL = 0.8 -- the pack meter turns amber from here
+local TOAST_SECONDS = 4
+local TOAST_MAX = 3
+local MARKER_HIDE_WITHIN = 24 -- studs: close enough to see the thing itself
+local MARKER_CHECK_SECONDS = 0.25
 
 -- Built in start(); other controllers (T12) reach these through HudController.
 HudController.gui = nil :: ScreenGui?
@@ -105,65 +117,112 @@ local function buildGui(): { [string]: any }
 	local left = panel("Status", {
 		AnchorPoint = Vector2.new(0, 0),
 		Position = UDim2.new(0, 12, 0, 12),
-		Size = UDim2.fromScale(0.26, 0.14),
+		Size = UDim2.fromScale(0.26, 0.18),
 	})
 	local leftLimits = Instance.new("UISizeConstraint")
-	leftLimits.MinSize = Vector2.new(190, 74)
-	leftLimits.MaxSize = Vector2.new(360, 130)
+	leftLimits.MinSize = Vector2.new(190, 96)
+	leftLimits.MaxSize = Vector2.new(360, 168)
 	leftLimits.Parent = left
 	left.Parent = gui
 
 	label("WarmthLabel", "Warmth", {
-		Position = UDim2.fromScale(0.05, 0.06),
-		Size = UDim2.fromScale(0.9, 0.24),
+		Position = UDim2.fromScale(0.05, 0.04),
+		Size = UDim2.fromScale(0.9, 0.19),
 		TextXAlignment = Enum.TextXAlignment.Left,
 	}).Parent = left
 	local warmthBar, warmthFill = bar("WarmthBar", UI.warmth, {
-		Position = UDim2.fromScale(0.05, 0.32),
-		Size = UDim2.fromScale(0.9, 0.16),
+		Position = UDim2.fromScale(0.05, 0.25),
+		Size = UDim2.fromScale(0.9, 0.12),
 	})
 	warmthBar.Parent = left
 
 	local packLabel = label("PackLabel", "Pack 0/0", {
-		Position = UDim2.fromScale(0.05, 0.54),
-		Size = UDim2.fromScale(0.9, 0.24),
+		Position = UDim2.fromScale(0.05, 0.42),
+		Size = UDim2.fromScale(0.9, 0.19),
 		TextXAlignment = Enum.TextXAlignment.Left,
 	})
 	packLabel.Parent = left
 	local packBar, packFill = bar("PackBar", UI.pack, {
-		Position = UDim2.fromScale(0.05, 0.8),
-		Size = UDim2.fromScale(0.9, 0.12),
+		Position = UDim2.fromScale(0.05, 0.63),
+		Size = UDim2.fromScale(0.9, 0.09),
 	})
 	packBar.Parent = left
+
+	-- One swatch (the ore's block colour) and count per ore.
+	local oreRow = Instance.new("Frame")
+	oreRow.Name = "OreRow"
+	oreRow.BackgroundTransparency = 1
+	oreRow.Position = UDim2.fromScale(0.05, 0.77)
+	oreRow.Size = UDim2.fromScale(0.9, 0.19)
+	oreRow.Parent = left
+	local oreCounts: { [string]: TextLabel } = {}
+	for i, oreId in Config.OreOrder do
+		local cell = Instance.new("Frame")
+		cell.Name = oreId
+		cell.BackgroundTransparency = 1
+		cell.Position = UDim2.fromScale((i - 1) / #Config.OreOrder, 0)
+		cell.Size = UDim2.fromScale(1 / #Config.OreOrder, 1)
+		cell.Parent = oreRow
+		local swatch = Instance.new("Frame")
+		swatch.Name = "Swatch"
+		swatch.AnchorPoint = Vector2.new(0, 0.5)
+		swatch.Position = UDim2.fromScale(0, 0.5)
+		swatch.Size = UDim2.fromScale(0.7, 0.7)
+		swatch.SizeConstraint = Enum.SizeConstraint.RelativeYY
+		swatch.BackgroundColor3 = Theme.Cells[(Config.Ores :: any)[oreId].cell].color
+		swatch.BorderSizePixel = 0
+		corner(swatch, 3)
+		swatch.Parent = cell
+		local count = label("Count", "0", {
+			Position = UDim2.new(0.28, 0, 0, 0),
+			Size = UDim2.fromScale(0.7, 1),
+			TextXAlignment = Enum.TextXAlignment.Left,
+		})
+		count.Parent = cell
+		oreCounts[oreId] = count
+	end
 
 	-- Top right: coins and depth.
 	local right = panel("Wallet", {
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -12, 0, 12),
-		Size = UDim2.fromScale(0.2, 0.11),
+		Size = UDim2.fromScale(0.22, 0.18),
 	})
 	local rightLimits = Instance.new("UISizeConstraint")
-	rightLimits.MinSize = Vector2.new(140, 60)
-	rightLimits.MaxSize = Vector2.new(280, 110)
+	rightLimits.MinSize = Vector2.new(160, 96)
+	rightLimits.MaxSize = Vector2.new(300, 168)
 	rightLimits.Parent = right
 	right.Parent = gui
 
 	local coinsLabel = label("Coins", "Coins 0", {
-		Position = UDim2.fromScale(0.06, 0.06),
-		Size = UDim2.fromScale(0.88, 0.5),
+		Position = UDim2.fromScale(0.06, 0.04),
+		Size = UDim2.fromScale(0.88, 0.3),
 		TextColor3 = UI.coins,
 		TextXAlignment = Enum.TextXAlignment.Right,
 	})
 	coinsLabel.Parent = right
+	local barsLabel = label("Bars", "Bars 0", {
+		Position = UDim2.fromScale(0.06, 0.36),
+		Size = UDim2.fromScale(0.88, 0.2),
+		TextColor3 = UI.bars,
+		TextXAlignment = Enum.TextXAlignment.Right,
+	})
+	barsLabel.Parent = right
+	local forgeLabel = label("Forge", "Forge empty", {
+		Position = UDim2.fromScale(0.06, 0.57),
+		Size = UDim2.fromScale(0.88, 0.2),
+		TextXAlignment = Enum.TextXAlignment.Right,
+	})
+	forgeLabel.Parent = right
 	local depthLabel = label("Depth", "", {
-		Position = UDim2.fromScale(0.06, 0.58),
-		Size = UDim2.fromScale(0.88, 0.36),
+		Position = UDim2.fromScale(0.06, 0.78),
+		Size = UDim2.fromScale(0.88, 0.18),
 		TextXAlignment = Enum.TextXAlignment.Right,
 	})
 	depthLabel.Parent = right
 
-	-- Bottom centre: pack full.
-	local packFull = label("PackFull", "Pack full — head home", {
+	-- Bottom centre: pack full, and above it a hint while a swing can't work.
+	local packFull = label("PackFull", LoopText.packFull(), {
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -90),
 		Size = UDim2.fromScale(0.5, 0.07),
@@ -172,6 +231,33 @@ local function buildGui(): { [string]: any }
 		Visible = false,
 	})
 	packFull.Parent = gui
+	local hint = label("Hint", "", {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -140),
+		Size = UDim2.fromScale(0.5, 0.06),
+		TextColor3 = UI.warn,
+		TextStrokeTransparency = 0,
+		Visible = false,
+	})
+	hint.Parent = gui
+
+	-- Top centre: messages from the server, newest at the bottom.
+	local toasts = Instance.new("Frame")
+	toasts.Name = "Toasts"
+	toasts.AnchorPoint = Vector2.new(0.5, 0)
+	toasts.Position = UDim2.new(0.5, 0, 0, 12)
+	toasts.Size = UDim2.fromScale(0.4, 0)
+	toasts.AutomaticSize = Enum.AutomaticSize.Y
+	toasts.BackgroundTransparency = 1
+	local toastLimits = Instance.new("UISizeConstraint")
+	toastLimits.MaxSize = Vector2.new(520, math.huge)
+	toastLimits.Parent = toasts
+	local toastList = Instance.new("UIListLayout")
+	toastList.SortOrder = Enum.SortOrder.LayoutOrder
+	toastList.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	toastList.Padding = UDim.new(0, 6)
+	toastList.Parent = toasts
+	toasts.Parent = gui
 
 	-- Middle: sell tally.
 	local tally = panel("SellTally", {
@@ -203,24 +289,236 @@ local function buildGui(): { [string]: any }
 		warmthFill = warmthFill,
 		packLabel = packLabel,
 		packFill = packFill,
+		oreCounts = oreCounts,
 		coinsLabel = coinsLabel,
+		barsLabel = barsLabel,
+		forgeLabel = forgeLabel,
 		depthLabel = depthLabel,
 		packFull = packFull,
+		hint = hint,
+		toasts = toasts,
 		tally = tally,
 	}
+end
+
+local function isPackFull(): boolean
+	local count = player:GetAttribute("PackCount") or 0
+	local capacity = player:GetAttribute("PackCapacity") or Config.Pack.baseCapacity
+	return capacity > 0 and count >= capacity
 end
 
 local function bindPack(ui: { [string]: any })
 	local function update()
 		local count = player:GetAttribute("PackCount") or 0
 		local capacity = player:GetAttribute("PackCapacity") or Config.Pack.baseCapacity
+		local fraction = if capacity > 0 then math.clamp(count / capacity, 0, 1) else 0
+		local full = isPackFull()
 		ui.packLabel.Text = `Pack {count}/{capacity}`
-		ui.packFill.Size = UDim2.fromScale(if capacity > 0 then math.clamp(count / capacity, 0, 1) else 0, 1)
-		ui.packFull.Visible = capacity > 0 and count >= capacity
+		ui.packFill.Size = UDim2.fromScale(fraction, 1)
+		ui.packFill.BackgroundColor3 = if full then UI.alert elseif fraction >= PACK_NEARLY_FULL then UI.warn else UI.pack
+		ui.packFull.Visible = full
+		for oreId, countLabel in ui.oreCounts do
+			countLabel.Text = tostring(player:GetAttribute(`Ore_{oreId}`) or 0)
+		end
 	end
+	-- The server sets Ore_<id> before PackCount, so one update per change is enough.
 	player:GetAttributeChangedSignal("PackCount"):Connect(update)
 	player:GetAttributeChangedSignal("PackCapacity"):Connect(update)
 	update()
+end
+
+local function bindBarsAndForge(ui: { [string]: any })
+	local function updateBars()
+		ui.barsLabel.Text = LoopText.barsLine(player:GetAttribute("BarCount") or 0, player:GetAttribute("BarValue") or 0)
+	end
+	local function updateForge()
+		local queued = player:GetAttribute("ForgeQueued") or 0
+		local ready = player:GetAttribute("ForgeReady") or 0
+		ui.forgeLabel.Text = LoopText.forgeLine(queued, ready, player:GetAttribute("ForgeSecondsLeft") or 0)
+		ui.forgeLabel.TextColor3 = if ready > 0 then UI.good else UI.text
+	end
+	player:GetAttributeChangedSignal("BarCount"):Connect(updateBars)
+	player:GetAttributeChangedSignal("BarValue"):Connect(updateBars)
+	for _, name in { "ForgeQueued", "ForgeReady", "ForgeSecondsLeft" } do
+		player:GetAttributeChangedSignal(name):Connect(updateForge)
+	end
+	updateBars()
+	updateForge()
+end
+
+local KIND_COLOR = { good = UI.good, warn = UI.warn, info = UI.text }
+
+local function bindToasts(ui: { [string]: any })
+	local order = 0
+	Remotes.get("Notify").OnClientEvent:Connect(function(text: any, kind: any)
+		if type(text) ~= "string" then
+			return
+		end
+		local holder: Frame = ui.toasts
+		-- The same message again just restarts its timer instead of stacking.
+		for _, old in holder:GetChildren() do
+			if old:IsA("Frame") and old:GetAttribute("Text") == text then
+				old:Destroy()
+			end
+		end
+		local shown = {}
+		for _, old in holder:GetChildren() do
+			if old:IsA("Frame") then
+				table.insert(shown, old)
+			end
+		end
+		table.sort(shown, function(a, b)
+			return a.LayoutOrder < b.LayoutOrder
+		end)
+		for i = 1, #shown - TOAST_MAX + 1 do
+			shown[i]:Destroy()
+		end
+
+		order += 1
+		local toast = panel(`Toast{order}`, {
+			LayoutOrder = order,
+			Size = UDim2.fromScale(1, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+		})
+		toast:SetAttribute("Text", text)
+		local padding = Instance.new("UIPadding")
+		padding.PaddingTop = UDim.new(0, 6)
+		padding.PaddingBottom = UDim.new(0, 6)
+		padding.PaddingLeft = UDim.new(0, 10)
+		padding.PaddingRight = UDim.new(0, 10)
+		padding.Parent = toast
+		local line = Instance.new("TextLabel")
+		line.Name = "Text"
+		line.BackgroundTransparency = 1
+		line.Size = UDim2.fromScale(1, 0)
+		line.AutomaticSize = Enum.AutomaticSize.Y
+		line.Font = UI.font
+		line.TextSize = if (Workspace.CurrentCamera and Workspace.CurrentCamera.ViewportSize.Y < 500) then 15 else 18
+		line.TextWrapped = true
+		line.TextColor3 = KIND_COLOR[kind] or UI.text
+		line.TextStrokeColor3 = UI.textShadow
+		line.TextStrokeTransparency = 0.5
+		line.Text = text
+		line.Parent = toast
+		toast.Parent = holder
+
+		task.delay(TOAST_SECONDS, function()
+			if toast.Parent then
+				local fade = TweenInfo.new(0.3)
+				TweenService:Create(toast, fade, { BackgroundTransparency = 1 }):Play()
+				local out = TweenService:Create(line, fade, { TextTransparency = 1, TextStrokeTransparency = 1 })
+				out.Completed:Once(function()
+					toast:Destroy()
+				end)
+				out:Play()
+			end
+		end)
+	end)
+end
+
+-- Shown at the bottom centre while a swing can't work (MiningController calls it).
+local hintLabel: TextLabel? = nil
+function HudController.setHint(text: string?)
+	local hint = hintLabel
+	if hint == nil then
+		return
+	end
+	if text == nil then
+		hint.Visible = false
+	elseif hint.Text ~= text or not hint.Visible then
+		hint.Text = text
+		hint.Visible = true
+	end
+end
+
+-- A label over a spot in the world that stays readable at any distance.
+-- Anchored to an attachment in Terrain, so it works even when streaming
+-- hasn't loaded the parts there.
+local function makeMarker(name: string): (BillboardGui, TextLabel, Attachment)
+	local anchor = Instance.new("Attachment")
+	anchor.Name = `{name}MarkerAnchor`
+	anchor.Parent = Workspace.Terrain
+
+	local marker = Instance.new("BillboardGui")
+	marker.Name = `{name}Marker`
+	marker.Adornee = anchor
+	marker.AlwaysOnTop = true
+	marker.Size = UDim2.fromOffset(170, 36)
+	marker.StudsOffset = Vector3.new(0, 4, 0)
+	marker.LightInfluence = 0
+	marker.Enabled = false
+	local text = label("Text", "", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = UI.panelTransparency,
+		BackgroundColor3 = UI.panel,
+		TextColor3 = UI.marker,
+	})
+	corner(text, 8)
+	local stroke = Instance.new("UIStroke")
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	stroke.Color = UI.marker
+	stroke.Thickness = 2
+	stroke.Parent = text
+	text.Parent = marker
+	marker.Parent = player:WaitForChild("PlayerGui")
+	return marker, text, anchor
+end
+
+local function bindMarkers()
+	local forgeMarker, forgeText, forgeAnchor = makeMarker("Forge")
+	local hearthMarker, hearthText, hearthAnchor = makeMarker("Hearth")
+
+	local function farFrom(position: Vector3): boolean
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if root == nil or not root:IsA("BasePart") then
+			return true
+		end
+		return (root.Position - position).Magnitude > MARKER_HIDE_WITHIN
+	end
+
+	local function forgePosition(): Vector3?
+		local slot = player:GetAttribute("ClaimSlot")
+		local slots = Workspace:FindFirstChild("ClaimSlots")
+		if type(slot) ~= "number" or slots == nil then
+			return nil
+		end
+		local folder = slots:FindFirstChild(`Slot{slot}`)
+		local position = folder and folder:GetAttribute("ForgePosition")
+		return if typeof(position) == "Vector3" then position else nil
+	end
+
+	local function hearthPosition(): Vector3?
+		local town = Workspace:FindFirstChild("Town")
+		local position = town and town:GetAttribute("HearthPosition")
+		return if typeof(position) == "Vector3" then position else nil
+	end
+
+	task.spawn(function()
+		while true do
+			local ready = player:GetAttribute("ForgeReady") or 0
+			local full = isPackFull()
+			local forgeAt = forgePosition()
+			if forgeAt and (ready > 0 or full) then
+				forgeAnchor.WorldPosition = forgeAt
+				forgeText.Text = LoopText.forgeMarker(ready, full)
+				forgeMarker.Enabled = farFrom(forgeAt)
+			else
+				forgeMarker.Enabled = false
+			end
+
+			local barCount = player:GetAttribute("BarCount") or 0
+			local hearthAt = hearthPosition()
+			if hearthAt and barCount > 0 then
+				hearthAnchor.WorldPosition = hearthAt
+				hearthText.Text = LoopText.hearthMarker(barCount)
+				hearthMarker.Enabled = farFrom(hearthAt)
+			else
+				hearthMarker.Enabled = false
+			end
+			task.wait(MARKER_CHECK_SECONDS)
+		end
+	end)
 end
 
 local function bindCoins(ui: { [string]: any })
@@ -353,15 +651,12 @@ local function bindSellTally(ui: { [string]: any })
 			end
 		end
 
+		-- The server only sends this after a sale; an empty sale is a Notify instead.
 		local lines = {}
-		if summary.total == 0 then
-			table.insert(lines, "Nothing to sell yet")
-		else
-			for _, line in summary.lines do
-				table.insert(lines, `{line.oreId} ×{line.count}   {line.subtotal}`)
-			end
-			table.insert(lines, `Total {summary.total}`)
+		for _, line in summary.lines do
+			table.insert(lines, `{line.oreId} bar ×{line.count}   {line.subtotal}`)
 		end
+		table.insert(lines, `Total {summary.total}`)
 		for i, text in lines do
 			local isTotal = i == #lines and summary.total > 0
 			label(`Line{i}`, text, {
@@ -386,10 +681,14 @@ function HudController.start()
 	local ui = buildGui()
 	HudController.gui = ui.gui
 	HudController.warmthFill = ui.warmthFill
+	hintLabel = ui.hint
 	bindPack(ui)
+	bindBarsAndForge(ui)
 	bindCoins(ui)
 	bindDepth(ui)
 	bindSellTally(ui)
+	bindToasts(ui)
+	bindMarkers()
 	bindWarmth(ui)
 	bindBlackout()
 end

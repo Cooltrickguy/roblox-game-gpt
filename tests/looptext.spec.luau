@@ -102,4 +102,26 @@ tests["someone else's Forge points you to your own"] = function()
 	expect.equal(LoopText.forgeNotYours(nil), "This camp is free. Your Forge is at your own camp.")
 end
 
+tests["the HUD bars line shows what your bars are worth"] = function()
+	expect.equal(LoopText.barsLine(0, 0), "Bars 0")
+	expect.equal(LoopText.barsLine(1, 60), "Bars 1 · worth 60")
+	expect.equal(LoopText.barsLine(12, 340), "Bars 12 · worth 340")
+end
+
+tests["the HUD Forge line shows smelting and bars ready"] = function()
+	expect.equal(LoopText.forgeLine(0, 0, 0), "Forge empty")
+	expect.equal(LoopText.forgeLine(12, 0, 24), "Forge: 12 ore, 24s")
+	expect.equal(LoopText.forgeLine(0, 3, 0), "Forge: 3 bars ready")
+	expect.equal(LoopText.forgeLine(0, 1, 0), "Forge: 1 bar ready")
+	expect.equal(LoopText.forgeLine(4, 2, 8), "Forge: 2 ready, 4 ore left")
+end
+
+tests["map markers name where to go next"] = function()
+	expect.equal(LoopText.forgeMarker(0, true), "Forge: load ore")
+	expect.equal(LoopText.forgeMarker(3, false), "Forge: 3 bars ready")
+	expect.equal(LoopText.forgeMarker(1, true), "Forge: 1 bar ready")
+	expect.equal(LoopText.hearthMarker(5), "Sell 5 bars")
+	expect.equal(LoopText.hearthMarker(1), "Sell 1 bar")
+end
+
 return tests

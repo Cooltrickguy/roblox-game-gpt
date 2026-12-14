@@ -117,6 +117,38 @@ function LoopText.forgeNotYours(ownerName: string?): string
 	return "This camp is free. Your Forge is at your own camp."
 end
 
+-- HUD: the bars you carry and what they'll sell for.
+function LoopText.barsLine(count: number, value: number): string
+	if count <= 0 then
+		return "Bars 0"
+	end
+	return `Bars {count} · worth {value}`
+end
+
+-- HUD: what your Forge is doing, so you know when to head back.
+function LoopText.forgeLine(queued: number, ready: number, secondsLeft: number): string
+	if ready > 0 and queued > 0 then
+		return `Forge: {ready} ready, {queued} ore left`
+	elseif ready > 0 then
+		return `Forge: {bars(ready)} ready`
+	elseif queued > 0 then
+		return `Forge: {queued} ore, {LoopText.duration(secondsLeft)}`
+	end
+	return "Forge empty"
+end
+
+-- On-screen markers over the Forge and the Great Hearth.
+function LoopText.forgeMarker(ready: number, packFull: boolean): string
+	if ready > 0 then
+		return `Forge: {bars(ready)} ready`
+	end
+	return if packFull then "Forge: load ore" else "Forge"
+end
+
+function LoopText.hearthMarker(barCount: number): string
+	return `Sell {bars(barCount)}`
+end
+
 function LoopText.packFull(): string
 	return "Pack full. Load your Forge at camp."
 end

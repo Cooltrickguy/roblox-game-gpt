@@ -27,6 +27,31 @@ function Mining.oreOf(cellType: number, config: any): string?
 	return nil
 end
 
+export type Aim = {
+	distance: number, -- studs from the player to the block
+	reach: number, -- studs the player can mine from
+	targetSlot: number, -- the claim the block belongs to
+	mySlot: number?, -- the player's own claim (nil before they have one)
+	isOre: boolean,
+	packFull: boolean,
+}
+
+-- What a swing at the aimed block would do:
+--   "ok"        mine it
+--   "notYours"  it's in another claim: don't swing
+--   "tooFar"    out of reach: don't swing
+--   "fullOre"   it's ore but the pack is full: swing, but the ore is lost
+function Mining.aimState(aim: Aim): string
+	if aim.mySlot == nil or aim.targetSlot ~= aim.mySlot then
+		return "notYours"
+	elseif aim.distance > aim.reach then
+		return "tooFar"
+	elseif aim.isOre and aim.packFull then
+		return "fullOre"
+	end
+	return "ok"
+end
+
 function Mining.hardnessOf(cellType: number, z: number, config: any): number?
 	if cellType == config.Cells.Air then
 		return nil

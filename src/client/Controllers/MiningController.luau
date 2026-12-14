@@ -6,6 +6,10 @@
 -- more than a few pixels is a camera drag and never mines.
 --
 -- The client only picks a target and asks; the server checks every hit.
+-- Before asking, it sorts the target (Mining.aimState) so the player sees why
+-- a swing won't work: the outline turns red for a block out of reach or in
+-- someone else's claim (no swing is sent), and amber for ore that a full pack
+-- can't hold (the swing still breaks it). While holding, a hint explains.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,13 +18,24 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Theme = require(ReplicatedStorage.Shared.Theme)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local LoopText = require(ReplicatedStorage.Shared.Logic.LoopText)
+local Mining = require(ReplicatedStorage.Shared.Logic.Mining)
+local HudController = require(script.Parent.HudController)
 
 local MiningController = {}
 
 local player = Players.LocalPlayer
 local REACH = Config.Mining.reachBlocks * Config.Grid.blockSize
 local RAY_LENGTH = 200
+local OUTLINE_RANGE = REACH * 2.5 -- blocks further than this get no outline or hint
+local OUTLINE_COLOR = {
+	ok = Color3.new(1, 1, 1),
+	fullOre = Theme.UI.warn,
+	tooFar = Theme.UI.alert,
+	notYours = Theme.UI.alert,
+}
 
 -- Current input state.
 local mouseHeld = false
@@ -42,7 +57,7 @@ local function rootPart(): BasePart?
 	return nil
 end
 
--- The minable block under a screen ray, if it's in reach.
+-- The block under a screen ray, if it's near enough to be worth outlining.
 local function targetFromRay(ray: Ray): BasePart?
 	local result = Workspace:Raycast(ray.Origin, ray.Direction * RAY_LENGTH, raycastParams)
 	if result == nil then
@@ -53,10 +68,33 @@ local function targetFromRay(ray: Ray): BasePart?
 		return nil
 	end
 	local root = rootPart()
-	if root == nil or (root.Position - part.Position).Magnitude > REACH then
+	if root == nil or (root.Position - part.Position).Magnitude > OUTLINE_RANGE then
 		return nil
 	end
 	return part
+end
+
+local function ownerNameOf(slot: number): string?
+	local claims = Workspace:FindFirstChild("Claims")
+	local folder = claims and claims:FindFirstChild(`Slot{slot}`)
+	local name = folder and folder:GetAttribute("OwnerName")
+	return if type(name) == "string" then name else nil
+end
+
+-- "ok", "tooFar", "notYours" or "fullOre" (see Mining.aimState).
+local function aimStateOf(target: BasePart): string
+	local root = rootPart()
+	local count = player:GetAttribute("PackCount") or 0
+	local capacity = player:GetAttribute("PackCapacity") or Config.Pack.baseCapacity
+	local mySlot = player:GetAttribute("ClaimSlot")
+	return Mining.aimState({
+		distance = if root then (root.Position - target.Position).Magnitude else math.huge,
+		reach = REACH,
+		targetSlot = target:GetAttribute("Slot") or 0,
+		mySlot = if type(mySlot) == "number" then mySlot else nil,
+		isOre = Mining.oreOf(target:GetAttribute("CellType") or 0, Config) ~= nil,
+		packFull = capacity > 0 and count >= capacity,
+	})
 end
 
 local function isMiningTouch(): boolean
@@ -86,8 +124,21 @@ end
 local function onRenderStep()
 	local target, wantsToMine = currentAim()
 	selection.Adornee = target
+	if target == nil then
+		HudController.setHint(nil)
+		return
+	end
 
-	if target and wantsToMine and os.clock() >= nextSwingAt then
+	local state = aimStateOf(target)
+	selection.Color3 = OUTLINE_COLOR[state] or OUTLINE_COLOR.ok
+	if wantsToMine and state ~= "ok" then
+		HudController.setHint(LoopText.miningHint(state, ownerNameOf(target:GetAttribute("Slot") or 0)))
+	else
+		HudController.setHint(nil)
+	end
+
+	local canSwing = state == "ok" or state == "fullOre"
+	if canSwing and wantsToMine and os.clock() >= nextSwingAt then
 		nextSwingAt = os.clock() + Config.Mining.swingInterval
 		Remotes.get("MineHit"):FireServer(target:GetAttribute("Slot"), target:GetAttribute("Cell"))
 	end

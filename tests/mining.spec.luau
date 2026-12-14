@@ -54,4 +54,31 @@ tests["oreOf names the ore, or nil for plain ice"] = function()
 	expect.equal(Mining.oreOf(Cells.Air, Config), nil)
 end
 
+-- What the client does with the block under the cursor.
+tests["aim state: ok, too far, not yours, or ore with a full pack"] = function()
+	local reach = 18
+	local function aim(distance, slot, isOre, packFull)
+		return Mining.aimState({
+			distance = distance,
+			reach = reach,
+			targetSlot = slot,
+			mySlot = 2,
+			isOre = isOre,
+			packFull = packFull,
+		})
+	end
+	expect.equal(aim(10, 2, false, false), "ok", "close, own claim")
+	expect.equal(aim(10, 2, true, false), "ok", "ore with room in the pack")
+	expect.equal(aim(10, 2, false, true), "ok", "plain ice with a full pack")
+	expect.equal(aim(10, 2, true, true), "fullOre", "ore with a full pack")
+	expect.equal(aim(25, 2, false, false), "tooFar", "out of reach")
+	expect.equal(aim(10, 3, false, false), "notYours", "someone else's claim")
+	expect.equal(aim(25, 3, true, true), "notYours", "someone else's claim wins over distance")
+	expect.equal(
+		Mining.aimState({ distance = 5, reach = reach, targetSlot = 1, mySlot = nil, isOre = false, packFull = false }),
+		"notYours",
+		"no claim yet"
+	)
+end
+
 return tests
