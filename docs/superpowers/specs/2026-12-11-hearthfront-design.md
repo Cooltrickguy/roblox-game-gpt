@@ -285,13 +285,18 @@ Starting values; all in Config.
 
 ### 6.2 HUD (always visible)
 
-- **Warmth bar** (frost creeps in from screen edges when low)
+- **Warmth bar** (frost creeps in from screen edges when low), with a line
+  above it: where you're warm ("Warm: camp", "Warm: heater", "Warm: town") or
+  how long the cold allows at the current drain ("Cold: 1m 05s left")
 - **Pack meter** (e.g. 14 / 20): amber from 80%, red when full, with a count
   of each ore under it
 - **Coins**, **bars carried** (and what they're worth), **what the Forge is
   doing** (smelting, time left, bars ready)
 - **Depth**
-- **Heater button** (right side): places a heater where you stand
+- **Heater button** (right side): places a heater where you stand. Where a
+  heater can't go, the button dims and says why ("Stand in your tunnel",
+  "Needs solid ground", "Already a heater here"); the server re-checks the
+  spot a few times a second
 - **Messages** from the server at the top centre (what just happened, what to
   do next), and a one-line **mining hint** while a swing can't work
 - **Markers** in the world over your Forge (pack full, or bars ready) and the
@@ -309,13 +314,21 @@ must not look like either reference game's UI.
 - Inside a warm zone it refills quickly.
 - **Warm zones:** the town, every claim camp, and every heater's radius, in
   **any** claim (visiting a neighbour's warm tunnels keeps you warm too).
-- At 25%: frost on screen edges plus a warning sound.
+- At 25%: frost on screen edges, a warning sound, and one message ("Getting
+  cold! Head back to camp or a heater."). The message comes once each time
+  warmth drops into the warning band, not every second.
 - At 0: **black out**. Screen fades, you wake at your camp, and you lose half
   of each ore in your pack (rounded down). Nothing else is lost.
 - The server owns the real Warmth value (it causes a loss). The client shows a
   smoothed copy.
 - **Feel:** in the cold the screen shifts foggy and blue; in warmth, clear and
-  amber (client-side colour and fog changes).
+  amber (client-side colour and fog changes). Built: a colour grade and haze
+  on the client that ease over about a second. Any warm zone gives the warm
+  look; in the cold it gets bluer and hazier band by band (Snowpack, Blue Ice,
+  then the deepest band). The numbers live in `Theme.Mood`.
+- **Built:** the server publishes which warm zone you're in (`WarmZone`) and
+  the drain per second (`WarmthDrain`), so the HUD can explain the cold
+  without guessing.
 
 ### 6.4 Pack, the Forge and selling
 
@@ -369,6 +382,10 @@ Hearth**. (Owner's call: ore must be smelted before it sells.)
   warm areas behind it, so the town sees each operation grow. The technique
   (tinting face blocks, lights behind slightly see-through ice, or similar) is
   the builder's call. It must read clearly from town and run well on phones.
+  Built: ice blocks on the outer face within a heater's radius of it (measured
+  across the face, however deep the heater is) switch to a dim amber Neon.
+  No extra lights or see-through parts, so it costs nothing on phones. Thawed
+  ice wins over glow; ore keeps its colour.
 
 ### 6.6 Augers (automation)
 
